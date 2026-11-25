@@ -52,7 +52,7 @@ if [[ "$SKIP_SIGNING" != "true" ]]; then
   /usr/bin/xattr -cr \
     "$BUILT_APP" \
     "$PAYLOAD_ROOT/Library/PrivilegedHelperTools/capsomnia-pmset"
-  /usr/bin/codesign --force --options runtime --timestamp --sign "$APP_SIGN_ID" "$BUILT_APP"
+  /usr/bin/codesign --force --options runtime --timestamp --entitlements "$ROOT_DIR/resources/Capsomnia.entitlements" --sign "$APP_SIGN_ID" "$BUILT_APP"
   /usr/bin/codesign --verify --deep --strict --verbose=2 "$BUILT_APP"
   /usr/bin/codesign \
     --force \

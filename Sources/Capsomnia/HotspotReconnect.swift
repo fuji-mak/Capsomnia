@@ -1,5 +1,4 @@
 import Foundation
-import Network
 
 struct HotspotReconnectConfiguration: Equatable {
     var enabled = false
@@ -23,6 +22,10 @@ enum HotspotPasswordRead: Equatable {
 
 enum HotspotJoinResult: Equatable {
     case associated, credentialsRejected, cancelled, targetNotVisible, interfaceUnavailable, failed
+}
+
+enum HotspotScanOutcome: String {
+    case notRun, notFound, found, failed
 }
 
 enum HotspotPath: Equatable {
@@ -69,7 +72,7 @@ struct HotspotReconnectDependencies {
     var log: (String) -> Void = { _ in }
     var locationAllowed: () -> Bool
     var readPassword: (String, HotspotJoinPermit, @escaping (HotspotPasswordRead) -> Void) -> Void
-    var join: (String, String, HotspotJoinPermit, @escaping (HotspotJoinResult) -> Void) -> Void
+    var join: (String, String, HotspotJoinPermit, @escaping (HotspotJoinResult, HotspotScanOutcome) -> Void) -> Void
     var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     var schedule: (TimeInterval, @escaping () -> Void) -> (() -> Void) = { delay, action in
         let timer = Timer(timeInterval: delay, repeats: false) { _ in action() }
@@ -81,6 +84,12 @@ struct HotspotReconnectDependencies {
 /// Call only on the main thread. One physical job remains occupied until its callback,
 /// even after cancellation, because CoreWLAN association cannot be interrupted.
 final class HotspotReconnectService {
+    private static let fallbackInterval: TimeInterval = 5 * 60
+
+    private enum Attempt {
+        case quick, fallback
+    }
+
     private let dependencies: HotspotReconnectDependencies
     private let onStatus: (HotspotReconnectStatus) -> Void
     private(set) var status: HotspotReconnectStatus = .disabled
@@ -90,7 +99,8 @@ final class HotspotReconnectService {
     private var monitorGeneration: UInt64 = 0
     private var previous: HotspotPath?
     private var started: TimeInterval?
-    private var attempts = 0
+    private var quickAttempts = 0
+    private var fallbackAttempts = 0
     private var blocked: HotspotReconnectStatus?
     private var sleeping = false
     private var resumeAfter: TimeInterval = 0
@@ -151,8 +161,12 @@ final class HotspotReconnectService {
         permit = nil
         cancelTimer?()
         cancelTimer = nil
+        if let started {
+            dependencies.log("outage_end outage_seconds=\(Int(dependencies.now() - started))")
+        }
         started = nil
-        attempts = 0
+        quickAttempts = 0
+        fallbackAttempts = 0
     }
 
     private func startIfNeeded() {
@@ -182,73 +196,130 @@ final class HotspotReconnectService {
         let origin = previous
         previous = path
         cancelOutage()
-        guard path == .offline, origin == .ordinaryWiFi else {
-            dependencies.log("skip reason=\(path == .offline ? "origin_not_ordinary" : "path_not_offline")")
-            publish(.ready)
-            return
+        guard path == .offline else { publish(.ready); return }
+
+        let now = dependencies.now()
+        started = now
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        dependencies.log("outage_start=\(timestamp) outage_seconds=0 fallback_interval_seconds=\(Int(Self.fallbackInterval)) fallback_timing=first_from_outage_then_from_attempt_end")
+        if origin == .ordinaryWiFi {
+            publish(.waiting)
+            schedule(.quick, after: 5)
+        } else {
+            scheduleFallback(after: now)
         }
-        started = dependencies.now()
-        publish(.waiting)
-        schedule(5)
     }
 
-    private func schedule(_ delay: TimeInterval) {
+    private func scheduleFallback(after reference: TimeInterval) {
+        schedule(.fallback, after: max(0, reference + Self.fallbackInterval - dependencies.now()))
+    }
+
+    private func schedule(_ kind: Attempt, after delay: TimeInterval) {
         let current = generation
         cancelTimer = dependencies.schedule(delay) { [weak self] in
             guard let self, current == self.generation else { return }
-            self.attempt()
+            self.attempt(kind)
         }
     }
 
-    private func attempt() {
+    private func finishQuick(started: TimeInterval) {
+        publish(.exhausted)
+        scheduleFallback(after: started)
+    }
+
+    private func attempt(_ kind: Attempt) {
         guard let started else { return }
         guard !dependencies.pathIsHealthy() else { pathChanged(.unknown); return }
-        guard dependencies.now() - started < 120 else { publish(.exhausted); return }
+        let began = dependencies.now()
+        if kind == .quick, began - started >= 120 {
+            finishQuick(started: started)
+            return
+        }
         // A cancelled CoreWLAN call can still be completing on its worker queue.
-        guard !jobInFlight else { schedule(1); return }
-        guard dependencies.locationAllowed() else { block(.needsLocation); return }
+        guard !jobInFlight else { schedule(kind, after: 1); return }
+
+        let number: Int
+        switch kind {
+        case .quick:
+            quickAttempts += 1
+            number = quickAttempts
+        case .fallback:
+            fallbackAttempts += 1
+            number = fallbackAttempts
+        }
+
+        let log = dependencies.log
+        let now = dependencies.now
+        let key = kind == .quick ? "attempt" : "fallback_attempt"
+        let label = "\(key)=\(number)"
+        log("\(label) outage_seconds=\(Int(began - started))")
+        func logResult(_ result: String, scan: HotspotScanOutcome) {
+            let ended = now()
+            log("\(label) scan=\(scan.rawValue) result=\(result) attempt_ms=\(Int((ended - began) * 1000)) outage_seconds=\(Int(ended - started))")
+        }
+
+        guard dependencies.locationAllowed() else {
+            logResult("needsLocation", scan: .notRun)
+            block(.needsLocation)
+            return
+        }
         let permit = HotspotJoinPermit(pathIsHealthy: dependencies.pathIsHealthy)
         self.permit = permit
         let current = generation
         let ssid = configuration.ssid
-        attempts += 1
-        let began = dependencies.now()
-        dependencies.log("attempt=\(attempts) outage_seconds=\(Int(began - started))")
         publish(.joining)
         jobInFlight = true
         dependencies.readPassword(ssid, permit) { [weak self] result in
             guard let self else { return }
             guard current == self.generation, permit.canProceed else {
                 self.jobInFlight = false
+                logResult("cancelled", scan: .notRun)
                 if current == self.generation { self.pathChanged(.unknown) }
                 return
             }
             switch result {
             case .missing, .unreadable:
                 self.jobInFlight = false
-                self.block(result == .missing ? .passwordMissing : .passwordUnreadable)
+                let reason: HotspotReconnectStatus = result == .missing ? .passwordMissing : .passwordUnreadable
+                logResult(String(describing: reason), scan: .notRun)
+                self.block(reason)
             case .password(let password):
-                self.dependencies.join(ssid, password, permit) { [weak self] result in
+                self.dependencies.join(ssid, password, permit) { [weak self] result, scan in
                     guard let self else { return }
                     self.jobInFlight = false
-                    self.dependencies.log("result=\(result) attempt_ms=\(Int((self.dependencies.now() - began) * 1000)) outage_seconds=\(Int(self.dependencies.now() - started))")
+                    logResult(String(describing: result), scan: scan)
                     guard current == self.generation else { return }
-                    switch result {
-                    case .associated: self.publish(.ready)
-                    case .cancelled: self.pathChanged(.unknown)
-                    case .credentialsRejected: self.block(.credentialsRejected)
-                    default:
-                        let delays: [TimeInterval] = [5, 10, 20, 30]
-                        guard self.attempts <= delays.count,
-                              self.dependencies.now() + delays[self.attempts - 1] - started < 120 else {
-                            self.publish(.exhausted); return
-                        }
-                        self.publish(result == .targetNotVisible ? .targetNotVisible :
-                            result == .interfaceUnavailable ? .interfaceUnavailable : .associationFailed)
-                        self.schedule(delays[self.attempts - 1])
-                    }
+                    self.finishAttempt(kind, result: result, started: started)
                 }
             }
+        }
+    }
+
+    private func finishAttempt(_ kind: Attempt, result: HotspotJoinResult, started: TimeInterval) {
+        switch result {
+        case .associated:
+            publish(.ready)
+            scheduleFallback(after: kind == .quick ? started : dependencies.now())
+        case .cancelled:
+            pathChanged(.unknown)
+        case .credentialsRejected:
+            block(.credentialsRejected)
+        default:
+            let status: HotspotReconnectStatus = result == .targetNotVisible ? .targetNotVisible :
+                result == .interfaceUnavailable ? .interfaceUnavailable : .associationFailed
+            if kind == .fallback {
+                publish(status)
+                scheduleFallback(after: dependencies.now())
+                return
+            }
+            let delays: [TimeInterval] = [5, 10, 20, 30]
+            guard quickAttempts <= delays.count,
+                  dependencies.now() + delays[quickAttempts - 1] - started < 120 else {
+                finishQuick(started: started)
+                return
+            }
+            publish(status)
+            schedule(.quick, after: delays[quickAttempts - 1])
         }
     }
 

@@ -155,25 +155,34 @@ final class HotspotJoinWorker {
         } catch { return .failure(.failed) }
     }
 
-    func join(ssid: String, password: String, permit: HotspotJoinPermit, completion: @escaping (HotspotJoinResult) -> Void) {
+    func join(ssid: String, password: String, permit: HotspotJoinPermit,
+              completion: @escaping (HotspotJoinResult, HotspotScanOutcome) -> Void) {
         queue.async { [scan] in
-            guard permit.canProceed else { DispatchQueue.main.async { completion(.cancelled) }; return }
-            let result = scan(ssid, password)
-            guard permit.canProceed else { DispatchQueue.main.async { completion(.cancelled) }; return }
-            let answer: HotspotJoinResult
-            switch result {
-            case .success(let associate):
-                guard permit.canProceed else { DispatchQueue.main.async { completion(.cancelled) }; return }
-                do { try associate(); answer = .associated } catch {
-                    let code = (error as NSError).code
-                    answer = [CWErr.cwInvalidPMKErr.rawValue, CWErr.cwChallengeFailureErr.rawValue].contains(code)
-                        ? .credentialsRejected : .failed
-                }
-            case .failure(.targetNotVisible): answer = .targetNotVisible
-            case .failure(.interfaceUnavailable): answer = .interfaceUnavailable
-            case .failure(.failed): answer = .failed
+            func complete(_ result: HotspotJoinResult, _ outcome: HotspotScanOutcome) {
+                DispatchQueue.main.async { completion(result, outcome) }
             }
-            DispatchQueue.main.async { completion(answer) }
+
+            guard permit.canProceed else { complete(.cancelled, .notRun); return }
+            switch scan(ssid, password) {
+            case .success(let associate):
+                guard permit.canProceed else { complete(.cancelled, .found); return }
+                do {
+                    try associate()
+                    complete(.associated, .found)
+                } catch {
+                    let code = (error as NSError).code
+                    let result: HotspotJoinResult =
+                        [CWErr.cwInvalidPMKErr.rawValue, CWErr.cwChallengeFailureErr.rawValue].contains(code)
+                        ? .credentialsRejected : .failed
+                    complete(result, .found)
+                }
+            case .failure(.targetNotVisible):
+                complete(permit.canProceed ? .targetNotVisible : .cancelled, .notFound)
+            case .failure(.interfaceUnavailable):
+                complete(permit.canProceed ? .interfaceUnavailable : .cancelled, .notRun)
+            case .failure(.failed):
+                complete(permit.canProceed ? .failed : .cancelled, .failed)
+            }
         }
     }
 }
@@ -217,12 +226,27 @@ final class HotspotWiFiPath {
                     state = HotspotPath.classifyWiFi(matchesTarget: wifi.ssidData().map { $0 == target },
                         route: .current(), interface: wifi.interfaceName)
                 case .satisfied: state = .otherRoute
-                case .unsatisfied: state = .offline
+                case .unsatisfied:
+                    let route = DefaultRoute.current()
+                    let matchesTarget = wifi.ssidData().map { $0 == target }
+                    if let interface = route.interface, interface != wifi.interfaceName {
+                        state = .otherRoute
+                    } else if route.interface != nil || matchesTarget != nil {
+                        let classified = HotspotPath.classifyWiFi(matchesTarget: matchesTarget,
+                            route: route, interface: wifi.interfaceName)
+                        // NWPath and the Wi-Fi route can update in either order.
+                        // Keep an identified ordinary Wi-Fi origin until its route clears.
+                        state = classified == .unknown && previous == .ordinaryWiFi
+                            ? .ordinaryWiFi : classified
+                    } else {
+                        state = .offline
+                    }
                 default: state = .unknown
                 }
             } else { state = .radioOff }
-            guard previous != state else { return }
             previous = state
+            // The service deduplicates samples. A preflight check can invalidate
+            // its last sample even when the route recovers between monitor updates.
             DispatchQueue.main.async { update(state) }
         }
         monitor.pathUpdateHandler = { sample($0) }

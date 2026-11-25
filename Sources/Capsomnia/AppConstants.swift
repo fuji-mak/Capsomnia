@@ -547,7 +547,7 @@ struct HotspotStrings {
         }
     }
     var title: String { text("Auto-connect to hotspot", "핫스팟 자동 연결", "ホットスポットに自動接続", "自动连接热点", "Connexion automatique au partage de connexion") }
-    var description: String { text("While Capsomnia is on, reconnect after Wi-Fi is lost for 5 seconds. The hotspot must already be broadcasting.", "Capsomnia가 켜져 있을 때 Wi-Fi가 5초간 끊기면 다시 연결합니다. 핫스팟이 이미 켜져 있어야 합니다.", "Capsomniaがオンの間、Wi-Fi切断が5秒続くと再接続します。ホットスポットが発信中である必要があります。", "Capsomnia 开启时，Wi-Fi 断开 5 秒后重新连接。热点必须已开启并广播。", "Lorsque Capsomnia est actif, se connecter au partage de connexion visible après cinq secondes sans réseau suivant la perte du Wi-Fi habituel.") }
+    var description: String { text("While Capsomnia is on, try a visible hotspot after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 검색되는 핫스팟에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたときや、無接続が続くときに、発信中のホットスポットへの接続を試します。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接正在广播的热点。", "Lorsque Capsomnia est actif, tenter de rejoindre le partage de connexion visible après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
     var ssid: String { text("Hotspot Wi-Fi name (SSID)", "핫스팟 Wi-Fi 이름 (SSID)", "ホットスポットのWi-Fi名 (SSID)", "热点 Wi-Fi 名称 (SSID)", "Nom du réseau Wi-Fi (SSID)") }
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
@@ -567,7 +567,7 @@ struct HotspotStrings {
         case .ready: return text("Wi-Fi monitoring is ready.", "Wi-Fi 감시 준비 완료.", "Wi-Fi監視の準備ができました。", "Wi-Fi 监测已就绪。", "Surveillance Wi-Fi active.")
         case .waiting: return text("Waiting for Wi-Fi; retries use 5–30 second backoff.", "Wi-Fi 대기 중. 5~30초 간격으로 재시도합니다.", "Wi-Fiを待機中。5〜30秒間隔で再試行します。", "正在等待 Wi-Fi；重试间隔为 5 至 30 秒。", "En attente du Wi-Fi.")
         case .credentialsRejected: return text("Check and save the hotspot password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")
-        case .exhausted: return text("Retry limit reached.", "재시도 종료.", "試行上限に達しました。", "已达到重试上限。", "Limite de tentatives atteinte.")
+        case .exhausted: return text("Quick retries ended. Waiting to retry.", "빠른 재시도가 끝났습니다. 다시 시도하기 전까지 대기 중입니다.", "短い間隔での再試行が終了しました。次の試行まで待機します。", "快速重试已结束，正在等待下次尝试。", "Tentatives rapides terminées. En attente du prochain essai.")
         case .joining: return text("Joining saved hotspot…", "저장된 핫스팟 연결 중…", "保存したホットスポットに接続中…", "正在连接已保存的热点…", "Connexion au réseau enregistré…")
         case .needsLocation: return text("Location access is needed to find Wi-Fi networks.", "Wi-Fi 검색을 위해 위치 접근이 필요합니다.", "Wi-Fi検索には位置情報の許可が必要です。", "查找 Wi-Fi 网络需要位置访问权限。", "Autorisez la localisation pour rechercher les réseaux Wi-Fi.")
         case .passwordMissing: return text("No saved password. Save one below.", "저장된 암호가 없습니다. 아래에서 저장하세요.", "パスワードがありません。下で保存してください。", "没有已保存的密码。请在下方保存。", "Enregistrez un mot de passe ci-dessous.")

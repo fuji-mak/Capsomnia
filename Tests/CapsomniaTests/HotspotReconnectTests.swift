@@ -4,9 +4,14 @@ import XCTest
 final class HotspotReconnectTests: XCTestCase {
     private final class TimerJob {
         let delay: TimeInterval
+        let deadline: TimeInterval
         let action: () -> Void
         var cancelled = false
-        init(_ delay: TimeInterval, _ action: @escaping () -> Void) { self.delay = delay; self.action = action }
+        init(delay: TimeInterval, deadline: TimeInterval, action: @escaping () -> Void) {
+            self.delay = delay
+            self.deadline = deadline
+            self.action = action
+        }
         func fire() { if !cancelled { cancelled = true; action() } }
     }
     private final class Harness {
@@ -18,7 +23,8 @@ final class HotspotReconnectTests: XCTestCase {
         var stops = 0
         var timers: [TimerJob] = []
         var reads: [(HotspotPasswordRead) -> Void] = []
-        var joins: [(HotspotJoinResult) -> Void] = []
+        var joins: [(HotspotJoinResult, HotspotScanOutcome) -> Void] = []
+        var logs: [String] = []
         var permits: [HotspotJoinPermit] = []
         lazy var service = HotspotReconnectService(dependencies: HotspotReconnectDependencies(
             startPath: { [unowned self] _, callback in
@@ -26,12 +32,13 @@ final class HotspotReconnectTests: XCTestCase {
                 return { self.stops += 1 }
             },
             pathIsHealthy: { [unowned self] in healthRead?() ?? healthy },
+            log: { [unowned self] in logs.append($0) },
             locationAllowed: { [unowned self] in allowed },
             readPassword: { [unowned self] _, permit, callback in permits.append(permit); reads.append(callback) },
             join: { [unowned self] _, _, permit, callback in permits.append(permit); joins.append(callback) },
             now: { [unowned self] in now },
             schedule: { [unowned self] delay, action in
-                let timer = TimerJob(delay, action)
+                let timer = TimerJob(delay: delay, deadline: now + delay, action: action)
                 timers.append(timer)
                 return { timer.cancelled = true }
             }
@@ -43,8 +50,19 @@ final class HotspotReconnectTests: XCTestCase {
         func outage() { path(.ordinaryWiFi); path(.offline) }
         func fire() {
             guard let timer = timers.last else { return XCTFail("Missing timer") }
-            now += timer.delay
-            timer.fire()
+            advance(to: max(timer.deadline, now))
+        }
+        func advance(to time: TimeInterval) {
+            while let next = timers.filter({ !$0.cancelled && $0.deadline <= time })
+                .min(by: { $0.deadline < $1.deadline }) {
+                now = max(next.deadline, now)
+                next.fire()
+            }
+            now = time
+        }
+        func missHotspot() {
+            reads.last?(.password("fixture"))
+            joins.last?(.targetNotVisible, .notFound)
         }
     }
 
@@ -58,11 +76,11 @@ final class HotspotReconnectTests: XCTestCase {
         XCTAssertEqual(HotspotPath.classifyWiFi(matchesTarget: false, route: router, interface: "wired"), .unknown)
     }
 
-    func testOnlyOrdinaryWiFiCanArmAnOutage() {
+    func testOnlyOrdinaryWiFiCanArmQuickRetries() {
         for origin in [HotspotPath.offline, .hotspot(matchesTarget: false), .hotspot(matchesTarget: true),
                        .otherRoute, .unknown, .radioOff] {
             let h = Harness(); h.start(); h.path(origin); h.path(.offline)
-            XCTAssertTrue(h.timers.isEmpty)
+            XCTAssertEqual(h.timers.last?.delay, 300)
         }
         let h = Harness(); h.start(); h.outage()
         XCTAssertEqual(h.timers.last?.delay, 5)
@@ -94,20 +112,25 @@ final class HotspotReconnectTests: XCTestCase {
         let h = Harness(); h.start(); h.outage()
         for delay in [5, 5, 10, 20, 30] {
             XCTAssertEqual(h.timers.last?.delay, Double(delay))
-            h.fire(); h.reads.last?(.password("fixture")); h.joins.last?(.targetNotVisible)
+            h.fire(); h.missHotspot()
         }
         XCTAssertEqual(h.service.status, .exhausted)
         XCTAssertEqual(h.joins.count, 5)
-        XCTAssertTrue(h.timers.allSatisfy { $0.cancelled })
+        XCTAssertEqual(h.timers.last?.deadline, 300)
+        h.advance(to: 299)
+        XCTAssertEqual(h.reads.count, 5)
+        h.advance(to: 300)
+        XCTAssertEqual(h.reads.count, 6)
         let slow = Harness(); slow.start(); slow.outage(); slow.now = 121; slow.fire()
         XCTAssertEqual(slow.service.status, .exhausted)
         XCTAssertTrue(slow.reads.isEmpty)
+        XCTAssertEqual(slow.timers.last?.deadline, 300)
     }
 
     func testConfigurationFailuresBlockUntilEdited() {
         for result in [HotspotPasswordRead.missing, .unreadable, .password("invalid")] {
             let h = Harness(); h.start(); h.outage(); h.fire(); h.reads[0](result)
-            h.joins.last?(.credentialsRejected)
+            h.joins.last?(.credentialsRejected, .found)
             XCTAssertEqual(h.service.status, result == .missing ? .passwordMissing :
                 result == .unreadable ? .passwordUnreadable : .credentialsRejected)
             h.outage()
@@ -122,17 +145,116 @@ final class HotspotReconnectTests: XCTestCase {
         XCTAssertEqual(h.paths.count, 1)
     }
 
+    func testFallbackWaitsFiveMinutesAfterHotspotLossAndRepeatsAfterEachResult() {
+        let h = Harness(); h.start(); h.path(.hotspot(matchesTarget: true)); h.path(.offline)
+        h.advance(to: 299)
+        XCTAssertTrue(h.reads.isEmpty)
+        h.advance(to: 300)
+        XCTAssertEqual(h.reads.count, 1)
+        h.advance(to: 303)
+        h.missHotspot()
+        XCTAssertEqual(h.service.status, .targetNotVisible)
+        XCTAssertTrue(h.logs.contains { $0.hasPrefix("outage_start=") })
+        XCTAssertTrue(h.logs.contains("fallback_attempt=1 scan=notFound result=targetNotVisible attempt_ms=3000 outage_seconds=303"))
+        h.advance(to: 602)
+        XCTAssertEqual(h.reads.count, 1)
+        h.advance(to: 603)
+        h.missHotspot()
+        h.advance(to: 903)
+        XCTAssertEqual(h.reads.count, 3)
+        XCTAssertTrue(h.logs.contains("fallback_attempt=2 outage_seconds=603"))
+    }
+
+    func testFallbackResetsAfterRouteRecoveryRadioOffOrDisabling() {
+        let enabled = HotspotReconnectConfiguration(enabled: true, ssid: "Phone")
+        for reset: (Harness) -> Void in [
+            { $0.path(.otherRoute) },
+            { $0.path(.radioOff) },
+            { $0.service.setActive(false, configuration: enabled) },
+            { $0.service.setActive(true, configuration: HotspotReconnectConfiguration(enabled: false, ssid: "Phone")) }
+        ] {
+            let h = Harness(); h.start(); h.path(.offline)
+            h.advance(to: 299)
+            reset(h)
+            h.advance(to: 600)
+            XCTAssertTrue(h.reads.isEmpty)
+            h.start(); h.path(.offline)
+            h.advance(to: 899)
+            XCTAssertTrue(h.reads.isEmpty)
+            h.advance(to: 900)
+            XCTAssertEqual(h.reads.count, 1)
+            XCTAssertTrue(h.logs.contains("fallback_attempt=1 outage_seconds=300"))
+        }
+    }
+
+    func testWiredOnlyNeverArmsFallback() {
+        let h = Harness(); h.start(); h.path(.ordinaryWiFi); h.path(.otherRoute)
+        h.advance(to: 900)
+        XCTAssertTrue(h.timers.isEmpty)
+        XCTAssertTrue(h.reads.isEmpty)
+    }
+
     func testWakeDiscardsHistoryAndWaitsBeforeResampling() {
-        let h = Harness(); h.start(); h.outage()
-        h.service.willSleep(); h.service.didWake()
+        let h = Harness(); h.start(); h.path(.offline)
+        h.advance(to: 299)
+        h.service.willSleep()
+        h.advance(to: 600)
+        h.service.didWake()
         h.path(.ordinaryWiFi); h.path(.offline)
+        XCTAssertEqual(h.paths.count, 1)
+        h.advance(to: 604)
         XCTAssertTrue(h.reads.isEmpty)
         XCTAssertEqual(h.paths.count, 1)
-        XCTAssertEqual(h.timers.last?.delay, 5)
-        h.fire(); XCTAssertEqual(h.paths.count, 2)
+        h.advance(to: 605)
+        XCTAssertEqual(h.paths.count, 2)
         h.path(.offline)
-        XCTAssertTrue(h.timers.allSatisfy { $0.cancelled })
-        h.outage(); h.fire(); XCTAssertEqual(h.reads.count, 1)
+        h.advance(to: 904)
+        XCTAssertTrue(h.reads.isEmpty)
+        h.advance(to: 905)
+        XCTAssertEqual(h.reads.count, 1)
+    }
+
+    func testFallbackCannotOverlapSlowQuickAttempt() {
+        let h = Harness(); h.start(); h.outage(); h.fire()
+        h.reads[0](.password("fixture"))
+        h.advance(to: 320)
+        XCTAssertEqual(h.reads.count, 1)
+        XCTAssertEqual(h.joins.count, 1)
+        h.joins[0](.targetNotVisible, .notFound)
+        h.advance(to: 320)
+        XCTAssertEqual(h.reads.count, 2)
+        h.missHotspot()
+        XCTAssertEqual(h.joins.count, 2)
+        XCTAssertEqual(h.timers.last?.deadline, 620)
+    }
+
+    func testFallbackStopsOnMissingOrUnreadablePasswordOrDeniedLocation() {
+        for result in [HotspotPasswordRead.missing, .unreadable] {
+            let h = Harness(); h.start(); h.path(.offline); h.fire()
+            h.reads[0](result)
+            h.advance(to: 900)
+            XCTAssertEqual(h.service.status, result == .missing ? .passwordMissing : .passwordUnreadable)
+            XCTAssertEqual(h.reads.count, 1)
+            XCTAssertTrue(h.joins.isEmpty)
+        }
+        let h = Harness(); h.start(); h.path(.offline); h.allowed = false; h.fire()
+        h.advance(to: 900)
+        XCTAssertEqual(h.service.status, .needsLocation)
+        XCTAssertTrue(h.reads.isEmpty)
+    }
+
+    func testJoinWorkerEndsAttemptWhenTargetIsNotVisible() {
+        let done = expectation(description: "join completed")
+        let worker = HotspotJoinWorker(scan: { ssid, _ in
+            XCTAssertEqual(ssid, "Fixture")
+            return .failure(.targetNotVisible)
+        })
+        worker.join(ssid: "Fixture", password: "fixture", permit: HotspotJoinPermit()) { result, scan in
+            XCTAssertEqual(result, .targetNotVisible)
+            XCTAssertEqual(scan, .notFound)
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 2)
     }
 
     func testJoinWorkerChecksCancellationAfterPendingScanBeforeAssociation() {
@@ -147,8 +269,9 @@ final class HotspotReconnectTests: XCTestCase {
                 gate.wait()
                 return .success { associated = true }
             })
-            worker.join(ssid: "Fixture", password: "fixture", permit: permit) { result in
+            worker.join(ssid: "Fixture", password: "fixture", permit: permit) { result, scan in
                 XCTAssertEqual(result, recover ? .associated : .cancelled)
+                XCTAssertEqual(scan, .found)
                 done.fulfill()
             }
             wait(for: [entered], timeout: 2)

@@ -80,7 +80,7 @@ final class HotspotReconnectTests: XCTestCase {
         for origin in [HotspotPath.offline, .hotspot(matchesTarget: false), .hotspot(matchesTarget: true),
                        .otherRoute, .unknown, .radioOff] {
             let h = Harness(); h.start(); h.path(origin); h.path(.offline)
-            XCTAssertEqual(h.timers.last?.delay, 300)
+            XCTAssertEqual(h.timers.last?.delay, 60)
         }
         let h = Harness(); h.start(); h.outage()
         XCTAssertEqual(h.timers.last?.delay, 5)
@@ -116,15 +116,14 @@ final class HotspotReconnectTests: XCTestCase {
         }
         XCTAssertEqual(h.service.status, .exhausted)
         XCTAssertEqual(h.joins.count, 5)
-        XCTAssertEqual(h.timers.last?.deadline, 300)
-        h.advance(to: 299)
+        XCTAssertEqual(h.timers.last?.delay, 0)
         XCTAssertEqual(h.reads.count, 5)
-        h.advance(to: 300)
+        h.advance(to: 70)
         XCTAssertEqual(h.reads.count, 6)
         let slow = Harness(); slow.start(); slow.outage(); slow.now = 121; slow.fire()
-        XCTAssertEqual(slow.service.status, .exhausted)
-        XCTAssertTrue(slow.reads.isEmpty)
-        XCTAssertEqual(slow.timers.last?.deadline, 300)
+        XCTAssertEqual(slow.reads.count, 1)
+        XCTAssertTrue(slow.logs.contains("fallback_attempt=1 outage_seconds=121"))
+        XCTAssertFalse(slow.logs.contains { $0.hasPrefix("attempt=") })
     }
 
     func testConfigurationFailuresBlockUntilEdited() {
@@ -145,24 +144,24 @@ final class HotspotReconnectTests: XCTestCase {
         XCTAssertEqual(h.paths.count, 1)
     }
 
-    func testFallbackWaitsFiveMinutesAfterHotspotLossAndRepeatsAfterEachResult() {
+    func testFallbackWaitsOneMinuteAfterHotspotLossAndRepeatsAfterEachResult() {
         let h = Harness(); h.start(); h.path(.hotspot(matchesTarget: true)); h.path(.offline)
-        h.advance(to: 299)
+        h.advance(to: 59)
         XCTAssertTrue(h.reads.isEmpty)
-        h.advance(to: 300)
+        h.advance(to: 60)
         XCTAssertEqual(h.reads.count, 1)
-        h.advance(to: 303)
+        h.advance(to: 63)
         h.missHotspot()
         XCTAssertEqual(h.service.status, .targetNotVisible)
-        XCTAssertTrue(h.logs.contains { $0.hasPrefix("outage_start=") })
-        XCTAssertTrue(h.logs.contains("fallback_attempt=1 scan=notFound result=targetNotVisible attempt_ms=3000 outage_seconds=303"))
-        h.advance(to: 602)
+        XCTAssertTrue(h.logs.contains { $0.hasPrefix("outage_start=") && $0.contains("fallback_interval_seconds=60 ") })
+        XCTAssertTrue(h.logs.contains("fallback_attempt=1 scan=notFound result=targetNotVisible attempt_ms=3000 outage_seconds=63"))
+        h.advance(to: 122)
         XCTAssertEqual(h.reads.count, 1)
-        h.advance(to: 603)
+        h.advance(to: 123)
         h.missHotspot()
-        h.advance(to: 903)
+        h.advance(to: 183)
         XCTAssertEqual(h.reads.count, 3)
-        XCTAssertTrue(h.logs.contains("fallback_attempt=2 outage_seconds=603"))
+        XCTAssertTrue(h.logs.contains("fallback_attempt=2 outage_seconds=123"))
     }
 
     func testFallbackResetsAfterRouteRecoveryRadioOffOrDisabling() {
@@ -174,16 +173,16 @@ final class HotspotReconnectTests: XCTestCase {
             { $0.service.setActive(true, configuration: HotspotReconnectConfiguration(enabled: false, ssid: "Phone")) }
         ] {
             let h = Harness(); h.start(); h.path(.offline)
-            h.advance(to: 299)
+            h.advance(to: 59)
             reset(h)
             h.advance(to: 600)
             XCTAssertTrue(h.reads.isEmpty)
             h.start(); h.path(.offline)
-            h.advance(to: 899)
+            h.advance(to: 659)
             XCTAssertTrue(h.reads.isEmpty)
-            h.advance(to: 900)
+            h.advance(to: 660)
             XCTAssertEqual(h.reads.count, 1)
-            XCTAssertTrue(h.logs.contains("fallback_attempt=1 outage_seconds=300"))
+            XCTAssertTrue(h.logs.contains("fallback_attempt=1 outage_seconds=60"))
         }
     }
 
@@ -196,7 +195,7 @@ final class HotspotReconnectTests: XCTestCase {
 
     func testWakeDiscardsHistoryAndWaitsBeforeResampling() {
         let h = Harness(); h.start(); h.path(.offline)
-        h.advance(to: 299)
+        h.advance(to: 59)
         h.service.willSleep()
         h.advance(to: 600)
         h.service.didWake()
@@ -208,9 +207,9 @@ final class HotspotReconnectTests: XCTestCase {
         h.advance(to: 605)
         XCTAssertEqual(h.paths.count, 2)
         h.path(.offline)
-        h.advance(to: 904)
+        h.advance(to: 664)
         XCTAssertTrue(h.reads.isEmpty)
-        h.advance(to: 905)
+        h.advance(to: 665)
         XCTAssertEqual(h.reads.count, 1)
     }
 
@@ -225,7 +224,7 @@ final class HotspotReconnectTests: XCTestCase {
         XCTAssertEqual(h.reads.count, 2)
         h.missHotspot()
         XCTAssertEqual(h.joins.count, 2)
-        XCTAssertEqual(h.timers.last?.deadline, 620)
+        XCTAssertEqual(h.timers.last?.deadline, 380)
     }
 
     func testFallbackStopsOnMissingOrUnreadablePasswordOrDeniedLocation() {

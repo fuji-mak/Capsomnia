@@ -84,7 +84,7 @@ struct HotspotReconnectDependencies {
 /// Call only on the main thread. One physical job remains occupied until its callback,
 /// even after cancellation, because CoreWLAN association cannot be interrupted.
 final class HotspotReconnectService {
-    private static let fallbackInterval: TimeInterval = 5 * 60
+    private static let fallbackInterval: TimeInterval = 60
 
     private enum Attempt {
         case quick, fallback

@@ -27,9 +27,9 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) when automatic reconnection is enabled.</string>
+	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) for automatic reconnection. Capsomnia processes this on your Mac and does not send location information.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) when automatic reconnection is enabled.</string>
+	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) for automatic reconnection. Capsomnia processes this on your Mac and does not send location information.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>CapsomniaToolsPackageURL</key>

@@ -107,6 +107,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private let hotspotSaveButton = NSButton()
     private let hotspotForgetButton = NSButton()
     private let hotspotLocationDescription = brandLabel(size: 11, color: Brand.textDim, wraps: true)
+    private let hotspotLocationPrivacyNote = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotLocationButton = NSButton()
     private let hotspotLocationSettingsButton = NSButton()
     private let hotspotWiFiSettingsButton = NSButton()
@@ -334,6 +335,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         hotspotSaveButton.title = hotspot.save
         hotspotForgetButton.title = hotspot.forget
         hotspotLocationDescription.stringValue = hotspot.locationRequirement
+        hotspotLocationPrivacyNote.stringValue = hotspot.locationPrivacy
         hotspotLocationButton.title = hotspot.requestLocation
         hotspotLocationSettingsButton.title = hotspot.locationSettings
         hotspotWiFiSettingsButton.title = hotspot.wifiSettings
@@ -972,12 +974,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             hotspotSSIDLabel, hotspotSSIDField,
             hotspotPasswordLabel, hotspotPasswordField,
             actions, hotspotEditLabel,
-            hotspotLocationDescription, locationActions, brandDivider(),
+            hotspotLocationDescription, hotspotLocationPrivacyNote, locationActions, brandDivider(),
             instantHotspotDescription, hotspotWiFiSettingsButton
         ])
         stack.setCustomSpacing(5, after: hotspotSSIDLabel)
         stack.setCustomSpacing(5, after: hotspotPasswordLabel)
-        stack.setCustomSpacing(5, after: hotspotLocationDescription)
+        stack.setCustomSpacing(4, after: hotspotLocationDescription)
+        stack.setCustomSpacing(5, after: hotspotLocationPrivacyNote)
         return settingsCard(stack, insets: NSEdgeInsets(top: 14, left: 18, bottom: 14, right: 18))
     }
 

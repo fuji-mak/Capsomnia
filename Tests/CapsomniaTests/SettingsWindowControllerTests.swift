@@ -681,16 +681,22 @@ final class SettingsWindowControllerTests: XCTestCase {
             let native = try XCTUnwrap(fields.first { $0.stringValue == HotspotStrings.current().instantHotspot })
             XCTAssertGreaterThan(native.frame.height, 0)
             let locationHint = try XCTUnwrap(fields.first { $0.stringValue == hotspotStrings.locationRequirement })
+            let privacyNote = try XCTUnwrap(fields.first { $0.stringValue == hotspotStrings.locationPrivacy })
             let buttons: [NSButton] = visibleDescendants(of: document)
             let allowLocation = try XCTUnwrap(buttons.first { $0.title == hotspotStrings.requestLocation })
             XCTAssertLessThanOrEqual(
                 locationHint.convert(locationHint.bounds, to: document).maxY,
+                privacyNote.convert(privacyNote.bounds, to: document).minY
+            )
+            XCTAssertLessThanOrEqual(
+                privacyNote.convert(privacyNote.bounds, to: document).maxY,
                 allowLocation.convert(allowLocation.bounds, to: document).minY
             )
             controller.updateHotspotReconnectStatus(.needsLocation)
             let activeFields: [NSTextField] = visibleDescendants(of: document)
             XCTAssertEqual(activeFields.filter { $0.stringValue == hotspotStrings.locationRequirement }.count, 1)
             XCTAssertEqual(locationHint.textColor, Brand.led)
+            XCTAssertEqual(privacyNote.textColor, Brand.textDim)
             controller.updateHotspotReconnectStatus(.ready)
             XCTAssertFalse(locationHint.isHidden)
             XCTAssertEqual(locationHint.textColor, Brand.textDim)

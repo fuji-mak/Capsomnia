@@ -554,6 +554,7 @@ struct HotspotStrings {
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
     var forget: String { text("Forget password", "암호 삭제", "パスワードを削除", "忘记密码", "Oublier le mot de passe") }
     var locationRequirement: String { text("Location access is required to identify the Wi-Fi network name (SSID).", "연결할 Wi-Fi 이름(SSID)을 확인하려면 위치 접근 권한이 필요합니다.", "接続先のWi-Fi名（SSID）の確認に、位置情報の許可が必要です。", "确认要连接的 Wi-Fi 名称（SSID）需要位置访问权限。", "L’accès à la localisation permet d’identifier le nom du réseau Wi-Fi (SSID).") }
+    var locationPrivacy: String { text("Capsomnia processes this on your Mac and does not send location information.", "Capsomnia는 이 정보를 Mac에서 처리하며 위치 정보를 외부로 전송하지 않습니다.", "Capsomniaでの処理は端末内で完結し、位置情報は外部に送信しません。", "Capsomnia 在本机完成相关处理，不会向外部发送位置信息。", "Capsomnia effectue ce traitement sur votre Mac et ne transmet aucune donnée de localisation.") }
     var requestLocation: String { text("Allow Location access", "위치 접근 허용", "位置情報を許可", "允许位置访问", "Autoriser la localisation") }
     var locationSettings: String { text("Location Settings", "위치 설정", "位置情報設定", "位置设置", "Réglages de localisation") }
     var wifiSettings: String { text("Open Wi-Fi Settings", "Wi-Fi 설정 열기", "Wi-Fi設定を開く", "打开 Wi-Fi 设置", "Ouvrir les réglages Wi-Fi") }

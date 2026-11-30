@@ -106,6 +106,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private let hotspotPasswordField = NSSecureTextField()
     private let hotspotSaveButton = NSButton()
     private let hotspotForgetButton = NSButton()
+    private let hotspotLocationDescription = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotLocationButton = NSButton()
     private let hotspotLocationSettingsButton = NSButton()
     private let hotspotWiFiSettingsButton = NSButton()
@@ -332,6 +333,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         hotspotPasswordField.setAccessibilityLabel(hotspot.password)
         hotspotSaveButton.title = hotspot.save
         hotspotForgetButton.title = hotspot.forget
+        hotspotLocationDescription.stringValue = hotspot.locationRequirement
         hotspotLocationButton.title = hotspot.requestLocation
         hotspotLocationSettingsButton.title = hotspot.locationSettings
         hotspotWiFiSettingsButton.title = hotspot.wifiSettings
@@ -889,9 +891,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     }
 
     func updateHotspotReconnectStatus(_ status: HotspotReconnectStatus) {
-        let message = HotspotStrings.current().status(status)
+        let needsLocation = status == .needsLocation
+        let message = needsLocation ? nil : HotspotStrings.current().status(status)
         hotspotStatusLabel.stringValue = message ?? ""
         hotspotStatusLabel.isHidden = message == nil
+        hotspotLocationDescription.textColor = needsLocation ? Brand.led : Brand.textDim
     }
 
     func showHotspotSettings() {
@@ -968,11 +972,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             hotspotSSIDLabel, hotspotSSIDField,
             hotspotPasswordLabel, hotspotPasswordField,
             actions, hotspotEditLabel,
-            locationActions, brandDivider(),
+            hotspotLocationDescription, locationActions, brandDivider(),
             instantHotspotDescription, hotspotWiFiSettingsButton
         ])
         stack.setCustomSpacing(5, after: hotspotSSIDLabel)
         stack.setCustomSpacing(5, after: hotspotPasswordLabel)
+        stack.setCustomSpacing(5, after: hotspotLocationDescription)
         return settingsCard(stack, insets: NSEdgeInsets(top: 14, left: 18, bottom: 14, right: 18))
     }
 

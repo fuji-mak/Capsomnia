@@ -680,12 +680,20 @@ final class SettingsWindowControllerTests: XCTestCase {
             XCTAssertTrue(fields.contains { $0 is NSSecureTextField })
             let native = try XCTUnwrap(fields.first { $0.stringValue == HotspotStrings.current().instantHotspot })
             XCTAssertGreaterThan(native.frame.height, 0)
-            let permissionMessage = try XCTUnwrap(hotspotStrings.status(.needsLocation))
+            let locationHint = try XCTUnwrap(fields.first { $0.stringValue == hotspotStrings.locationRequirement })
+            let buttons: [NSButton] = visibleDescendants(of: document)
+            let allowLocation = try XCTUnwrap(buttons.first { $0.title == hotspotStrings.requestLocation })
+            XCTAssertLessThanOrEqual(
+                locationHint.convert(locationHint.bounds, to: document).maxY,
+                allowLocation.convert(allowLocation.bounds, to: document).minY
+            )
             controller.updateHotspotReconnectStatus(.needsLocation)
             let activeFields: [NSTextField] = visibleDescendants(of: document)
-            let status = try XCTUnwrap(activeFields.first { $0.stringValue == permissionMessage })
+            XCTAssertEqual(activeFields.filter { $0.stringValue == hotspotStrings.locationRequirement }.count, 1)
+            XCTAssertEqual(locationHint.textColor, Brand.led)
             controller.updateHotspotReconnectStatus(.ready)
-            XCTAssertTrue(status.isHidden)
+            XCTAssertFalse(locationHint.isHidden)
+            XCTAssertEqual(locationHint.textColor, Brand.textDim)
             document.layoutSubtreeIfNeeded()
             for field in fields where !field.isHidden {
                 let frame = field.convert(field.bounds, to: document)

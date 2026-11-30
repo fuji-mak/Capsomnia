@@ -553,6 +553,7 @@ struct HotspotStrings {
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
     var forget: String { text("Forget password", "암호 삭제", "パスワードを削除", "忘记密码", "Oublier le mot de passe") }
+    var locationRequirement: String { text("Location access is required to identify the Wi-Fi network name (SSID).", "연결할 Wi-Fi 이름(SSID)을 확인하려면 위치 접근 권한이 필요합니다.", "接続先のWi-Fi名（SSID）の確認に、位置情報の許可が必要です。", "确认要连接的 Wi-Fi 名称（SSID）需要位置访问权限。", "L’accès à la localisation permet d’identifier le nom du réseau Wi-Fi (SSID).") }
     var requestLocation: String { text("Allow Location access", "위치 접근 허용", "位置情報を許可", "允许位置访问", "Autoriser la localisation") }
     var locationSettings: String { text("Location Settings", "위치 설정", "位置情報設定", "位置设置", "Réglages de localisation") }
     var wifiSettings: String { text("Open Wi-Fi Settings", "Wi-Fi 설정 열기", "Wi-Fi設定を開く", "打开 Wi-Fi 设置", "Ouvrir les réglages Wi-Fi") }
@@ -569,7 +570,7 @@ struct HotspotStrings {
         case .credentialsRejected: return text("Check and save the Wi-Fi password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")
         case .exhausted: return text("Quick retries ended. Waiting to retry.", "빠른 재시도가 끝났습니다. 다시 시도하기 전까지 대기 중입니다.", "短い間隔での再試行が終了しました。次の試行まで待機します。", "快速重试已结束，正在等待下次尝试。", "Tentatives rapides terminées. En attente du prochain essai.")
         case .joining: return text("Joining saved Wi-Fi network…", "등록한 Wi-Fi에 연결 중…", "登録したWi-Fiに接続中…", "正在连接已保存的 Wi-Fi 网络…", "Connexion au réseau enregistré…")
-        case .needsLocation: return text("Location access is needed to find Wi-Fi networks.", "Wi-Fi 검색을 위해 위치 접근이 필요합니다.", "Wi-Fi検索には位置情報の許可が必要です。", "查找 Wi-Fi 网络需要位置访问权限。", "Autorisez la localisation pour rechercher les réseaux Wi-Fi.")
+        case .needsLocation: return locationRequirement
         case .passwordMissing: return text("No saved password. Save one below.", "저장된 암호가 없습니다. 아래에서 저장하세요.", "パスワードがありません。下で保存してください。", "没有已保存的密码。请在下方保存。", "Enregistrez un mot de passe ci-dessous.")
         case .passwordUnreadable: return text("Saved password cannot be read without a prompt. Check Keychain access or save it again.", "확인 대화상자 없이 암호를 읽을 수 없습니다. 키체인 접근을 확인하거나 다시 저장하세요.", "確認なしでパスワードを読めません。キーチェーンのアクセス権を確認するか再保存してください。", "无法在不提示的情况下读取密码。请检查钥匙串访问权限或重新保存。", "Mot de passe inaccessible. Vérifiez le trousseau ou enregistrez-le à nouveau.")
         case .targetNotVisible: return text("Saved Wi-Fi network not found. Retrying…", "등록한 Wi-Fi를 찾을 수 없습니다. 다시 시도하는 중입니다.", "登録したWi-Fiが見つかりません。再試行中です。", "未找到已保存的 Wi-Fi 网络。正在重试…", "Réseau Wi-Fi enregistré introuvable. Nouvelle tentative…")

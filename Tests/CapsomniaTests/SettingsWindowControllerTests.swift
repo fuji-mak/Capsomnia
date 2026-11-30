@@ -639,13 +639,10 @@ final class SettingsWindowControllerTests: XCTestCase {
     func testHotspotWindowFitsScreenAndUsesScrollableLocalizedControls() throws {
         let previousLanguage = Preferences.language
         let previousSSID = Preferences.hotspotSSID
-        let previousAutoConnect = Preferences.autoConnectHotspot
         defer {
             Preferences.language = previousLanguage
             Preferences.hotspotSSID = previousSSID
-            Preferences.autoConnectHotspot = previousAutoConnect
         }
-        Preferences.autoConnectHotspot = true
         _ = NSApplication.shared
         for language in AppLanguage.allCases {
             Preferences.language = language
@@ -720,7 +717,7 @@ final class SettingsWindowControllerTests: XCTestCase {
         }
     }
 
-    func testHotspotRetryIntervalSavesPositiveSecondsAndRejectsInvalidInput() throws {
+    func testHotspotRetryIntervalCanBeEditedBeforeAutoConnectIsEnabled() throws {
         let previousAutoConnect = Preferences.autoConnectHotspot
         let previousInterval = Preferences.hotspotRetryIntervalSeconds
         defer {
@@ -737,18 +734,24 @@ final class SettingsWindowControllerTests: XCTestCase {
         let panel = try XCTUnwrap(NSApplication.shared.windows.first { $0.isVisible && $0.title == strings.title })
         defer { panel.close(); controller.close() }
         let content = try XCTUnwrap(panel.contentView)
-        let hiddenFields: [NSTextField] = visibleDescendants(of: content)
-        XCTAssertFalse(hiddenFields.contains { $0.accessibilityLabel() == strings.retryInterval })
-
-        Preferences.autoConnectHotspot = true
-        controller.reloadText()
+        content.layoutSubtreeIfNeeded()
         let fields: [NSTextField] = visibleDescendants(of: content)
         let field = try XCTUnwrap(fields.first { $0.accessibilityLabel() == strings.retryInterval })
+        let intervalFrame = field.convert(field.bounds, to: content)
         XCTAssertEqual(field.stringValue, "60")
         XCTAssertTrue(panel.makeFirstResponder(field))
         try XCTUnwrap(field.currentEditor()).string = "3"
         XCTAssertTrue(panel.makeFirstResponder(nil))
         XCTAssertEqual(Preferences.hotspotReconnectConfiguration.retryIntervalSeconds, 3)
+        XCTAssertFalse(Preferences.hotspotReconnectConfiguration.enabled)
+
+        Preferences.autoConnectHotspot = true
+        controller.reloadText()
+        content.layoutSubtreeIfNeeded()
+        let enabledFields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertTrue(enabledFields.contains { $0 === field })
+        XCTAssertEqual(field.convert(field.bounds, to: content), intervalFrame)
+        XCTAssertEqual(field.stringValue, "3")
 
         XCTAssertTrue(panel.makeFirstResponder(field))
         try XCTUnwrap(field.currentEditor()).string = "0"

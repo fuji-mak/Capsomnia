@@ -103,7 +103,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private let hotspotRetryIntervalLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotRetryIntervalField = NSTextField()
     private let hotspotRetryIntervalError = brandLabel(size: 11, color: Brand.led, wraps: true)
-    private var hotspotRetryIntervalSection = NSView()
     private let hotspotSSIDLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotSSIDField = NSTextField()
     private let hotspotPasswordLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
@@ -965,7 +964,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         hotspotRetryIntervalField.translatesAutoresizingMaskIntoConstraints = false
         hotspotRetryIntervalField.widthAnchor.constraint(equalToConstant: 80).isActive = true
         hotspotRetryIntervalError.isHidden = true
-        hotspotRetryIntervalSection = cardRows([
+        let hotspotRetryIntervalSection = cardRows([
             settingRow(title: hotspotRetryIntervalLabel, desc: nil, accessory: hotspotRetryIntervalField),
             hotspotRetryIntervalError
         ], spacing: 5)
@@ -1215,7 +1214,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         if wasHidden != lockSection.isHidden, page == .settings, window?.isVisible == true { resizeToFit() }
         keepHotspotAliveToggle.setOn(Preferences.keepHotspotAlive)
         hotspotToggle.setOn(Preferences.autoConnectHotspot)
-        hotspotRetryIntervalSection.isHidden = !Preferences.autoConnectHotspot
         if hotspotRetryIntervalField.currentEditor() == nil {
             hotspotRetryIntervalField.integerValue = Preferences.hotspotRetryIntervalSeconds
         }

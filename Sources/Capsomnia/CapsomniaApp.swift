@@ -746,6 +746,14 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 onHotspotConfigurationChange: { [weak self] enabled, ssid in
                     self?.setHotspotReconnect(enabled: enabled, ssid: ssid)
                 },
+                onHotspotRetryIntervalChange: { [weak self] seconds in
+                    guard let self else { return }
+                    Preferences.hotspotRetryIntervalSeconds = seconds
+                    self.hotspotReconnect.service.setActive(
+                        self.currentCapsLockState,
+                        configuration: Preferences.hotspotReconnectConfiguration
+                    )
+                },
                 onHotspotPasswordSave: { [weak self] password, ssid, done in
                     guard let self else { done(false); return }
                     self.hotspotReconnect.savePassword(password, ssid: ssid, completion: done)

@@ -6,9 +6,9 @@ All notable changes to Capsomnia will be documented in this file.
 
 - Add opt-in auto-connect to a registered Wi-Fi network. A five-second Wi-Fi
   outage during a raw Caps Lock session triggers an SSID-filtered CoreWLAN scan.
-  Retry after 5, 10, 20, then 30 seconds. After one minute without any available
-  route, scan for the saved Wi-Fi network and wait one minute after each attempt
-  while offline.
+  Retry after 5, 10, 20, then 30 seconds. Use the configurable offline retry
+  interval for continued outages, with a default of 60 seconds and a minimum
+  of one second.
 - Group connection maintenance and automatic connection under Advanced Settings
   > Network Settings, with Keychain password controls, status, and Location access.
 - Link to native macOS 26+ Instant Hotspot Automatic setup for waking nearby

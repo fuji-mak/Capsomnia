@@ -100,6 +100,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private let hotspotTitle = brandLabel(size: 13, weight: .medium, color: Brand.text)
     private let hotspotDescription = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotToggle = LEDToggle(isOn: Preferences.autoConnectHotspot)
+    private let hotspotRetryIntervalLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
+    private let hotspotRetryIntervalField = NSTextField()
+    private let hotspotRetryIntervalError = brandLabel(size: 11, color: Brand.led, wraps: true)
+    private var hotspotRetryIntervalSection = NSView()
     private let hotspotSSIDLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotSSIDField = NSTextField()
     private let hotspotPasswordLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
@@ -119,6 +123,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private var hotspotWindow: NSWindow?
     private var hotspotEditInFlight = false
     private let onHotspotConfigurationChange: (Bool, String) -> Void
+    private let onHotspotRetryIntervalChange: (Int) -> Void
     private let onHotspotPasswordSave: (String, String, @escaping (Bool) -> Void) -> Void
     private let onHotspotPasswordForget: (String, @escaping (Bool) -> Void) -> Void
     private let onHotspotLocationRequest: () -> Void
@@ -260,12 +265,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         autoOffDescriptionProvider: @escaping () -> String? = { nil },
         onLidOpenLockChange: @escaping (Bool) -> Void = { _ in },
         onHotspotConfigurationChange: @escaping (Bool, String) -> Void = { _, _ in },
+        onHotspotRetryIntervalChange: @escaping (Int) -> Void = { _ in },
         onHotspotPasswordSave: @escaping (String, String, @escaping (Bool) -> Void) -> Void = { _, _, done in done(false) },
         onHotspotPasswordForget: @escaping (String, @escaping (Bool) -> Void) -> Void = { _, done in done(false) },
         onHotspotLocationRequest: @escaping () -> Void = {},
         hotspotStatusProvider: @escaping () -> HotspotReconnectStatus = { .disabled }
     ) {
         self.onHotspotConfigurationChange = onHotspotConfigurationChange
+        self.onHotspotRetryIntervalChange = onHotspotRetryIntervalChange
         self.onHotspotPasswordSave = onHotspotPasswordSave
         self.onHotspotPasswordForget = onHotspotPasswordForget
         self.onHotspotLocationRequest = onHotspotLocationRequest
@@ -328,6 +335,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         hotspotTitle.stringValue = hotspot.autoConnectTitle
         hotspotDescription.stringValue = hotspot.description
         hotspotToggle.setAccessibilityLabel(hotspot.autoConnectTitle)
+        hotspotRetryIntervalLabel.stringValue = hotspot.retryInterval
+        hotspotRetryIntervalField.setAccessibilityLabel(hotspot.retryInterval)
+        hotspotRetryIntervalError.stringValue = hotspot.invalidRetryInterval
         hotspotSSIDLabel.stringValue = hotspot.ssid
         hotspotSSIDField.setAccessibilityLabel(hotspot.ssid)
         hotspotPasswordLabel.stringValue = hotspot.password
@@ -512,8 +522,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     func windowWillClose(_ notification: Notification) {
         // The controller and window are reused after closing, so transient
         // recording state must not survive into the next presentation.
+        let closingHotspotWindow = notification.object as? NSWindow === hotspotWindow
+        if closingHotspotWindow {
+            hotspotWindow?.makeFirstResponder(nil)
+            hotspotRetryIntervalError.isHidden = true
+        }
         hotspotPasswordField.stringValue = ""
-        if notification.object as? NSWindow === hotspotWindow { return }
+        if closingHotspotWindow { return }
         hotspotWindow?.close()
         shortcutRecorder.cancelRecording()
         autoOffControl.dismissCustomEditor()
@@ -945,6 +960,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         }
         hotspotSSIDField.stringValue = Preferences.hotspotSSID
         hotspotSSIDField.delegate = self
+        hotspotRetryIntervalField.delegate = self
+        hotspotRetryIntervalField.alignment = .right
+        hotspotRetryIntervalField.translatesAutoresizingMaskIntoConstraints = false
+        hotspotRetryIntervalField.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        hotspotRetryIntervalError.isHidden = true
+        hotspotRetryIntervalSection = cardRows([
+            settingRow(title: hotspotRetryIntervalLabel, desc: nil, accessory: hotspotRetryIntervalField),
+            hotspotRetryIntervalError
+        ], spacing: 5)
         hotspotToggle.onToggle = { [weak self] enabled in
             guard let self else { return }
             self.onHotspotConfigurationChange(enabled, self.hotspotSSIDField.stringValue)
@@ -970,6 +994,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             settingRow(title: keepHotspotAliveTitle, desc: keepHotspotAliveDesc, accessory: keepHotspotAliveToggle),
             brandDivider(),
             settingRow(title: hotspotTitle, desc: hotspotDescription, accessory: hotspotToggle),
+            hotspotRetryIntervalSection,
             hotspotStatusLabel,
             hotspotSSIDLabel, hotspotSSIDField,
             hotspotPasswordLabel, hotspotPasswordField,
@@ -985,10 +1010,30 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     }
 
     func controlTextDidChange(_ notification: Notification) {
+        if notification.object as? NSTextField === hotspotRetryIntervalField {
+            hotspotRetryIntervalError.isHidden = true
+            return
+        }
         guard notification.object as? NSTextField === hotspotSSIDField else { return }
         hotspotEditLabel.isHidden = true
         onHotspotConfigurationChange(hotspotToggle.isOn, hotspotSSIDField.stringValue)
         updateHotspotCredentialButtons()
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        guard notification.object as? NSTextField === hotspotRetryIntervalField else { return }
+        let value = hotspotRetryIntervalField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = value.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? value
+        guard let seconds = Int(normalized), seconds > 0 else {
+            hotspotRetryIntervalField.integerValue = Preferences.hotspotRetryIntervalSeconds
+            hotspotRetryIntervalError.isHidden = false
+            return
+        }
+        hotspotRetryIntervalField.integerValue = seconds
+        hotspotRetryIntervalError.isHidden = true
+        if seconds != Preferences.hotspotRetryIntervalSeconds {
+            onHotspotRetryIntervalChange(seconds)
+        }
     }
 
     private func updateHotspotCredentialButtons() {
@@ -1170,6 +1215,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         if wasHidden != lockSection.isHidden, page == .settings, window?.isVisible == true { resizeToFit() }
         keepHotspotAliveToggle.setOn(Preferences.keepHotspotAlive)
         hotspotToggle.setOn(Preferences.autoConnectHotspot)
+        hotspotRetryIntervalSection.isHidden = !Preferences.autoConnectHotspot
+        if hotspotRetryIntervalField.currentEditor() == nil {
+            hotspotRetryIntervalField.integerValue = Preferences.hotspotRetryIntervalSeconds
+        }
         let editingSSID = hotspotSSIDField.currentEditor().map { hotspotWindow?.firstResponder === $0 } ?? false
         if !editingSSID {
             hotspotSSIDField.stringValue = Preferences.hotspotSSID

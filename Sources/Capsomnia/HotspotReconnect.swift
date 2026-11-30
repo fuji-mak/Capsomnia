@@ -1,12 +1,20 @@
 import Foundation
 
 struct HotspotReconnectConfiguration: Equatable {
+    static let defaultRetryIntervalSeconds = 60
+
     var enabled = false
     var ssid = ""
+    let retryIntervalSeconds: Int
 
-    init(enabled: Bool = false, ssid: String = "") {
+    init(
+        enabled: Bool = false,
+        ssid: String = "",
+        retryIntervalSeconds: Int = HotspotReconnectConfiguration.defaultRetryIntervalSeconds
+    ) {
         self.enabled = enabled
         self.ssid = ssid.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.retryIntervalSeconds = max(1, retryIntervalSeconds)
     }
 }
 
@@ -84,8 +92,6 @@ struct HotspotReconnectDependencies {
 /// Call only on the main thread. One physical job remains occupied until its callback,
 /// even after cancellation, because CoreWLAN association cannot be interrupted.
 final class HotspotReconnectService {
-    private static let fallbackInterval: TimeInterval = 60
-
     private enum Attempt {
         case quick, fallback
     }
@@ -201,7 +207,7 @@ final class HotspotReconnectService {
         let now = dependencies.now()
         started = now
         let timestamp = ISO8601DateFormatter().string(from: Date())
-        dependencies.log("outage_start=\(timestamp) outage_seconds=0 fallback_interval_seconds=\(Int(Self.fallbackInterval)) fallback_timing=first_from_outage_then_from_attempt_end")
+        dependencies.log("outage_start=\(timestamp) outage_seconds=0 fallback_interval_seconds=\(configuration.retryIntervalSeconds) fallback_timing=first_from_outage_then_from_attempt_end")
         if origin == .ordinaryWiFi {
             publish(.waiting)
             schedule(.quick, after: 5)
@@ -211,7 +217,8 @@ final class HotspotReconnectService {
     }
 
     private func scheduleFallback(after reference: TimeInterval) {
-        schedule(.fallback, after: max(0, reference + Self.fallbackInterval - dependencies.now()))
+        let deadline = reference + TimeInterval(configuration.retryIntervalSeconds)
+        schedule(.fallback, after: max(0, deadline - dependencies.now()))
     }
 
     private func schedule(_ kind: Attempt, after delay: TimeInterval) {

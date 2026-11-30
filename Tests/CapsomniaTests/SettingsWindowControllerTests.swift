@@ -639,7 +639,13 @@ final class SettingsWindowControllerTests: XCTestCase {
     func testHotspotWindowFitsScreenAndUsesScrollableLocalizedControls() throws {
         let previousLanguage = Preferences.language
         let previousSSID = Preferences.hotspotSSID
-        defer { Preferences.language = previousLanguage; Preferences.hotspotSSID = previousSSID }
+        let previousAutoConnect = Preferences.autoConnectHotspot
+        defer {
+            Preferences.language = previousLanguage
+            Preferences.hotspotSSID = previousSSID
+            Preferences.autoConnectHotspot = previousAutoConnect
+        }
+        Preferences.autoConnectHotspot = true
         _ = NSApplication.shared
         for language in AppLanguage.allCases {
             Preferences.language = language
@@ -673,6 +679,7 @@ final class SettingsWindowControllerTests: XCTestCase {
                 keepAliveTitle, hotspotStrings.autoConnectTitle
             ])
             let fields: [NSTextField] = descendants(of: document)
+            XCTAssertTrue(fields.contains { $0.accessibilityLabel() == hotspotStrings.retryInterval && $0.isEditable })
             let ssid = try XCTUnwrap(fields.first { $0.accessibilityLabel() == hotspotStrings.ssid && $0.isEditable })
             XCTAssertEqual(ssid.stringValue, "Fixture")
             XCTAssertTrue(fields.contains { !$0.isEditable && $0.stringValue == hotspotStrings.ssid })
@@ -711,6 +718,50 @@ final class SettingsWindowControllerTests: XCTestCase {
             controller.reloadText()
             XCTAssertEqual(ssid.stringValue, "Changed outside editor")
         }
+    }
+
+    func testHotspotRetryIntervalSavesPositiveSecondsAndRejectsInvalidInput() throws {
+        let previousAutoConnect = Preferences.autoConnectHotspot
+        let previousInterval = Preferences.hotspotRetryIntervalSeconds
+        defer {
+            Preferences.autoConnectHotspot = previousAutoConnect
+            Preferences.hotspotRetryIntervalSeconds = previousInterval
+        }
+        Preferences.autoConnectHotspot = false
+        Preferences.hotspotRetryIntervalSeconds = 60
+        _ = NSApplication.shared
+        let controller = makeController(onHotspotRetryIntervalChange: { Preferences.hotspotRetryIntervalSeconds = $0 })
+        controller.show(page: .advancedSettings)
+        controller.showHotspotSettings()
+        let strings = HotspotStrings.current()
+        let panel = try XCTUnwrap(NSApplication.shared.windows.first { $0.isVisible && $0.title == strings.title })
+        defer { panel.close(); controller.close() }
+        let content = try XCTUnwrap(panel.contentView)
+        let hiddenFields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertFalse(hiddenFields.contains { $0.accessibilityLabel() == strings.retryInterval })
+
+        Preferences.autoConnectHotspot = true
+        controller.reloadText()
+        let fields: [NSTextField] = visibleDescendants(of: content)
+        let field = try XCTUnwrap(fields.first { $0.accessibilityLabel() == strings.retryInterval })
+        XCTAssertEqual(field.stringValue, "60")
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "3"
+        XCTAssertTrue(panel.makeFirstResponder(nil))
+        XCTAssertEqual(Preferences.hotspotReconnectConfiguration.retryIntervalSeconds, 3)
+
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "0"
+        XCTAssertTrue(panel.makeFirstResponder(nil))
+        XCTAssertEqual(field.stringValue, "3")
+        XCTAssertEqual(Preferences.hotspotRetryIntervalSeconds, 3)
+        let invalidFields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertTrue(invalidFields.contains { $0.stringValue == strings.invalidRetryInterval })
+
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "１"
+        panel.close()
+        XCTAssertEqual(Preferences.hotspotRetryIntervalSeconds, 1)
     }
 
     func testHotspotPasswordIsTransientAndSaveFailureVisible() throws {
@@ -762,6 +813,7 @@ final class SettingsWindowControllerTests: XCTestCase {
         onAutomaticUpdateChecksChange: @escaping (Bool) -> Void = { _ in },
         onToolsDownload: @escaping () -> Void = {},
         onSupport: @escaping () -> Void = {},
+        onHotspotRetryIntervalChange: @escaping (Int) -> Void = { _ in },
         onHotspotPasswordSave: @escaping (String, String, @escaping (Bool) -> Void) -> Void = { _, _, done in done(false) }
     ) -> SettingsWindowController {
         SettingsWindowController(
@@ -784,6 +836,7 @@ final class SettingsWindowControllerTests: XCTestCase {
             currentVersion: "4.0.0",
             onToolsDownload: onToolsDownload,
             onSupport: onSupport,
+            onHotspotRetryIntervalChange: onHotspotRetryIntervalChange,
             onHotspotPasswordSave: onHotspotPasswordSave
         )
     }

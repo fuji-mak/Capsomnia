@@ -164,6 +164,32 @@ final class HotspotReconnectTests: XCTestCase {
         XCTAssertTrue(h.logs.contains("fallback_attempt=2 outage_seconds=123"))
     }
 
+    func testCustomFallbackIntervalAppliesToOfflineOutageAndFollowingAttempts() {
+        let h = Harness()
+        h.service.setActive(true, configuration: .init(enabled: true, ssid: "Phone", retryIntervalSeconds: 7))
+        h.path(.offline)
+        h.advance(to: 6)
+        XCTAssertTrue(h.reads.isEmpty)
+        h.advance(to: 7)
+        XCTAssertEqual(h.reads.count, 1)
+        h.advance(to: 9)
+        h.missHotspot()
+        XCTAssertEqual(h.timers.last?.deadline, 16)
+        XCTAssertTrue(h.logs.contains { $0.contains("fallback_interval_seconds=7 ") })
+
+        h.advance(to: 12)
+        let previousRetry = h.timers.last
+        h.service.setActive(true, configuration: .init(enabled: true, ssid: "Phone", retryIntervalSeconds: 2))
+        h.path(.offline)
+        XCTAssertTrue(previousRetry?.cancelled == true)
+        h.advance(to: 13)
+        XCTAssertEqual(h.reads.count, 1)
+        h.advance(to: 14)
+        XCTAssertEqual(h.reads.count, 2)
+        h.advance(to: 16)
+        XCTAssertEqual(h.reads.count, 2)
+    }
+
     func testFallbackResetsAfterRouteRecoveryRadioOffOrDisabling() {
         let enabled = HotspotReconnectConfiguration(enabled: true, ssid: "Phone")
         for reset: (Harness) -> Void in [

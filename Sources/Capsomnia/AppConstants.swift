@@ -549,6 +549,8 @@ struct HotspotStrings {
     var title: String { text("Network Settings", "네트워크 설정", "通信設定", "网络设置", "Réglages réseau") }
     var autoConnectTitle: String { text("Connect automatically when offline", "오프라인일 때 자동 연결", "切断時に自動接続", "离线时自动连接", "Connexion automatique hors ligne") }
     var description: String { text("Tries the saved Wi-Fi network while Capsomnia is on.", "Capsomnia가 켜져 있는 동안 등록한 Wi-Fi에 연결을 시도합니다.", "Capsomniaがオンの間、登録したWi-Fiに接続を試みます。", "Capsomnia 开启时，尝试连接已保存的 Wi-Fi 网络。", "Tente de rejoindre le réseau Wi-Fi enregistré lorsque Capsomnia est actif.") }
+    var retryInterval: String { text("Offline retry interval (seconds)", "오프라인 재시도 간격(초)", "オフライン時の再試行間隔（秒）", "离线重试间隔（秒）", "Intervalle de nouvelle tentative hors ligne (s)") }
+    var invalidRetryInterval: String { text("Enter a whole number of seconds, at least 1.", "1초 이상의 정수를 입력하세요.", "1秒以上の整数を入力してください。", "请输入不少于 1 秒的整数。", "Saisissez un nombre entier de secondes supérieur ou égal à 1.") }
     var ssid: String { text("Wi-Fi network name (SSID)", "연결할 Wi-Fi 이름 (SSID)", "接続先のWi-Fi名（SSID）", "要连接的 Wi-Fi 名称（SSID）", "Nom du réseau Wi-Fi (SSID)") }
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }

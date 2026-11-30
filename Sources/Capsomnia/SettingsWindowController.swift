@@ -321,7 +321,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     func reloadText() {
         let strings = AppStrings.current()
         let hotspot = HotspotStrings.current()
-        hotspotEntryButton.setTitle(hotspot.entryTitle)
+        hotspotEntryButton.setTitle(hotspot.title)
         hotspotWindow?.title = hotspot.title
         hotspotTitle.stringValue = hotspot.autoConnectTitle
         hotspotDescription.stringValue = hotspot.description

@@ -399,7 +399,7 @@ struct AppStrings {
                 openAtLoginDesc: "サインイン後にCapsomniaを自動で起動します。",
                 keepDisplayAwake: "Computer Use等を使う",
                 keepDisplayAwakeDesc: "画面を使う処理のために、Capsomniaがオンの時は画面ロックを防ぎます。消費電力や本体温度が上昇する可能性があります。",
-                keepHotspotAlive: "接続を維持",
+                keepHotspotAlive: "テザリング接続を維持",
                 keepHotspotAliveDesc: "テザリング中に、通信がないときの自動切断を防ぎます。",
                 ignoreExternalCapsLockOffWhileLidClosed: "Caps Lockの同期によるオフを防ぐ",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "蓋を閉じている間、リモート接続などでCaps Lockがオフになってもスリープ抑止を続けます。",
@@ -546,11 +546,10 @@ struct HotspotStrings {
         case .simplifiedChinese: return zh
         }
     }
-    var entryTitle: String { text("Network Settings", "네트워크 설정", "通信設定", "网络设置", "Réglages réseau") }
-    var title: String { text("Hotspot", "핫스팟", "テザリング", "热点", "Partage de connexion") }
+    var title: String { text("Network Settings", "네트워크 설정", "通信設定", "网络设置", "Réglages réseau") }
     var autoConnectTitle: String { text("Connect automatically when offline", "오프라인일 때 자동 연결", "切断時に自動接続", "离线时自动连接", "Connexion automatique hors ligne") }
-    var description: String { text("While Capsomnia is on, try to join the saved hotspot after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 등록한 핫스팟에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたり、未接続の状態が続いたりすると、登録したテザリング先への接続を試みます。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接已保存的热点。", "Lorsque Capsomnia est actif, tenter de rejoindre le partage de connexion enregistré après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
-    var ssid: String { text("Hotspot Wi-Fi name (SSID)", "핫스팟 Wi-Fi 이름 (SSID)", "テザリング先のWi-Fi名 (SSID)", "热点 Wi-Fi 名称 (SSID)", "Nom du réseau Wi-Fi (SSID)") }
+    var description: String { text("While Capsomnia is on, try to join the saved Wi-Fi network after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 등록한 Wi-Fi에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたり、未接続の状態が続いたりすると、登録したWi-Fiへの接続を試みます。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接已保存的 Wi-Fi 网络。", "Lorsque Capsomnia est actif, tenter de rejoindre le réseau Wi-Fi enregistré après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
+    var ssid: String { text("Wi-Fi network name (SSID)", "연결할 Wi-Fi 이름 (SSID)", "接続先のWi-Fi名（SSID）", "要连接的 Wi-Fi 名称（SSID）", "Nom du réseau Wi-Fi (SSID)") }
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
     var forget: String { text("Forget password", "암호 삭제", "パスワードを削除", "忘记密码", "Oublier le mot de passe") }
@@ -565,18 +564,18 @@ struct HotspotStrings {
         switch status {
         case .disabled: return text("Auto-connect is off.", "자동 연결 꺼짐.", "自動接続はオフです。", "自动连接已关闭。", "Connexion automatique désactivée.")
         case .sessionInactive: return text("Ready when Capsomnia turns on.", "Capsomnia가 켜지면 대기합니다.", "Capsomniaがオンになると待機します。", "Capsomnia 开启后就绪。", "En attente de l’activation de Capsomnia.")
-        case .needsSSID: return text("Enter a hotspot Wi-Fi name.", "핫스팟 Wi-Fi 이름을 입력하세요.", "テザリング先のWi-Fi名を入力してください。", "请输入热点 Wi-Fi 名称。", "Saisissez le nom du réseau Wi-Fi.")
+        case .needsSSID: return text("Enter a Wi-Fi network name.", "연결할 Wi-Fi 이름을 입력하세요.", "接続先のWi-Fi名を入力してください。", "请输入要连接的 Wi-Fi 名称。", "Saisissez le nom du réseau Wi-Fi.")
         case .ready: return text("Wi-Fi monitoring is ready.", "Wi-Fi 감시 준비 완료.", "Wi-Fi監視の準備ができました。", "Wi-Fi 监测已就绪。", "Surveillance Wi-Fi active.")
         case .waiting: return text("Waiting for Wi-Fi; retries use 5–30 second backoff.", "Wi-Fi 대기 중. 5~30초 간격으로 재시도합니다.", "Wi-Fiを待機中。5〜30秒間隔で再試行します。", "正在等待 Wi-Fi；重试间隔为 5 至 30 秒。", "En attente du Wi-Fi.")
-        case .credentialsRejected: return text("Check and save the hotspot password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")
+        case .credentialsRejected: return text("Check and save the Wi-Fi password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")
         case .exhausted: return text("Quick retries ended. Waiting to retry.", "빠른 재시도가 끝났습니다. 다시 시도하기 전까지 대기 중입니다.", "短い間隔での再試行が終了しました。次の試行まで待機します。", "快速重试已结束，正在等待下次尝试。", "Tentatives rapides terminées. En attente du prochain essai.")
-        case .joining: return text("Joining saved hotspot…", "저장된 핫스팟 연결 중…", "保存したホットスポットに接続中…", "正在连接已保存的热点…", "Connexion au réseau enregistré…")
+        case .joining: return text("Joining saved Wi-Fi network…", "등록한 Wi-Fi에 연결 중…", "登録したWi-Fiに接続中…", "正在连接已保存的 Wi-Fi 网络…", "Connexion au réseau enregistré…")
         case .needsLocation: return text("Location access is needed to find Wi-Fi networks.", "Wi-Fi 검색을 위해 위치 접근이 필요합니다.", "Wi-Fi検索には位置情報の許可が必要です。", "查找 Wi-Fi 网络需要位置访问权限。", "Autorisez la localisation pour rechercher les réseaux Wi-Fi.")
         case .passwordMissing: return text("No saved password. Save one below.", "저장된 암호가 없습니다. 아래에서 저장하세요.", "パスワードがありません。下で保存してください。", "没有已保存的密码。请在下方保存。", "Enregistrez un mot de passe ci-dessous.")
         case .passwordUnreadable: return text("Saved password cannot be read without a prompt. Check Keychain access or save it again.", "확인 대화상자 없이 암호를 읽을 수 없습니다. 키체인 접근을 확인하거나 다시 저장하세요.", "確認なしでパスワードを読めません。キーチェーンのアクセス権を確認するか再保存してください。", "无法在不提示的情况下读取密码。请检查钥匙串访问权限或重新保存。", "Mot de passe inaccessible. Vérifiez le trousseau ou enregistrez-le à nouveau.")
-        case .targetNotVisible: return text("Hotspot not visible. Turn it on; retrying.", "핫스팟이 보이지 않습니다. 핫스팟을 켜세요. 재시도 중.", "ホットスポットが見つかりません。オンにしてください。再試行中です。", "热点不可见。请开启热点；正在重试。", "Réseau introuvable. Activez le partage de connexion.")
+        case .targetNotVisible: return text("Saved Wi-Fi network not found. Retrying…", "등록한 Wi-Fi를 찾을 수 없습니다. 다시 시도하는 중입니다.", "登録したWi-Fiが見つかりません。再試行中です。", "未找到已保存的 Wi-Fi 网络。正在重试…", "Réseau Wi-Fi enregistré introuvable. Nouvelle tentative…")
         case .interfaceUnavailable: return text("Wi-Fi interface unavailable; retrying.", "Wi-Fi 인터페이스를 사용할 수 없습니다. 재시도 중.", "Wi-Fiインターフェースが利用できません。再試行中です。", "Wi-Fi 接口不可用；正在重试。", "Interface Wi-Fi indisponible.")
-        case .associationFailed: return text("Hotspot connection failed. Check its password and availability; retrying.", "핫스팟 연결 실패. 암호와 핫스팟 상태를 확인하세요. 재시도 중.", "接続に失敗しました。パスワードとホットスポットを確認してください。再試行中です。", "热点连接失败。请检查密码和热点状态；正在重试。", "Échec de la connexion. Vérifiez le mot de passe et la disponibilité du réseau.")
+        case .associationFailed: return text("Wi-Fi connection failed. Check its password and availability. Retrying…", "Wi-Fi 연결에 실패했습니다. 암호와 네트워크 상태를 확인하세요. 다시 시도하는 중입니다.", "接続に失敗しました。パスワードと接続先のWi-Fiを確認してください。再試行中です。", "Wi-Fi 连接失败。请检查密码和网络状态。正在重试…", "Échec de la connexion. Vérifiez le mot de passe et la disponibilité du réseau.")
         }
     }
 }

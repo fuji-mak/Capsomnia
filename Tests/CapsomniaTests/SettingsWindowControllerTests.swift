@@ -565,7 +565,7 @@ final class SettingsWindowControllerTests: XCTestCase {
             let originalToolsFrame = link.convert(link.bounds, to: content)
             let originalSupportFrame = support.convert(support.bounds, to: content)
             let strings = AppStrings.current()
-            let networkEntry = try XCTUnwrap(view(in: content, accessibilityLabel: HotspotStrings.current().entryTitle))
+            let networkEntry = try XCTUnwrap(view(in: content, accessibilityLabel: HotspotStrings.current().title))
             let networkEntryFrame = networkEntry.convert(networkEntry.bounds, to: content)
             XCTAssertTrue(content.bounds.contains(networkEntryFrame))
             for availableVersion in [nil, "4.1.0", nil] as [String?] {
@@ -654,7 +654,7 @@ final class SettingsWindowControllerTests: XCTestCase {
             let advancedToggles: [LEDToggle] = visibleDescendants(of: advancedContent)
             XCTAssertFalse(advancedToggles.contains { $0.accessibilityLabel() == keepAliveTitle })
             let entries: [DisclosureButton] = visibleDescendants(of: advancedContent)
-            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.entryTitle })
+            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.title })
             XCTAssertTrue(entry.accessibilityPerformPress())
             let panel = try XCTUnwrap(NSApplication.shared.windows.first {
                 $0.isVisible && $0 !== mainWindow && $0.title == HotspotStrings.current().title

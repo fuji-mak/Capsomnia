@@ -168,17 +168,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     )
 
     private let updateHeading = brandLabel(size: 11, weight: .semibold, color: Brand.textFaint)
-    private let updateVersionLabel = brandLabel(size: 13, weight: .semibold, color: Brand.led, wraps: true)
+    private let updateVersionLabel = brandLabel(size: 13, weight: .semibold, color: Brand.led)
     private let updateCurrentVersionLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let updateButton = LEDButton(height: 30)
     private let releaseNotesButton = NSButton()
     private let updateVersionRow = NSStackView()
     private let updateActionRow = NSStackView()
     private var updateCard = NSView()
-    private let updateCardStack = NSStackView()
     private var automaticUpdateChecksRow = NSView()
-    private let updateDivider = brandDivider()
-    private var updateRowWidthConstraints: [NSLayoutConstraint] = []
     private var updateCardWidthConstraint: NSLayoutConstraint?
     private var availableUpdateVersion: String?
     private let currentVersion: String
@@ -430,7 +427,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         )
         supportButton.setAccessibilityLabel(strings.supportCapsomnia)
         updateHeading.stringValue = strings.updatesHeading.uppercased()
-        updateVersionLabel.stringValue = availableUpdateVersion.map { String(format: strings.updateAvailableVersionFormat, $0) } ?? ""
+        updateVersionLabel.stringValue = String(
+            format: strings.updateAvailableVersionFormat,
+            availableUpdateVersion ?? currentVersion
+        )
+        updateVersionLabel.toolTip = updateVersionLabel.stringValue
         updateCurrentVersionLabel.stringValue = String(format: strings.updateCurrentVersionFormat, currentVersion)
         updateButton.title = strings.updateAction
         updateButton.toolTip = strings.updateDownloadAndInstall
@@ -444,7 +445,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             ]
         )
         releaseNotesButton.setAccessibilityLabel(strings.releaseNotes)
-        layoutUpdateRows()
+        automaticUpdateChecksRow.isHidden = availableUpdateVersion != nil
+        updateActionRow.isHidden = availableUpdateVersion == nil
 
         doneButton.title = isInitialSetup ? strings.getStarted : strings.done
 
@@ -482,10 +484,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         guard availableUpdateVersion != version else { return }
         availableUpdateVersion = version
         reloadText()
-        if page == .advancedSettings {
-            applyLayout()
-            resizeToFit()
-        }
     }
 
     func show(page: SettingsPage) {
@@ -1092,6 +1090,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         updateVersionRow.alignment = .firstBaseline
         updateVersionRow.spacing = 8
         updateVersionRow.translatesAutoresizingMaskIntoConstraints = false
+        updateVersionLabel.lineBreakMode = .byTruncatingTail
         updateVersionRow.addArrangedSubview(updateVersionLabel)
         updateVersionRow.addArrangedSubview(releaseNotesButton)
         let spacer = NSView()
@@ -1112,9 +1111,20 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         updateActionRow.addArrangedSubview(versionDetails)
         updateActionRow.addArrangedSubview(updateButton)
         updateButton.trailingAnchor.constraint(equalTo: updateActionRow.trailingAnchor).isActive = true
-        configureColumn(updateCardStack)
-        updateCardStack.spacing = 14
-        return settingsCard(updateCardStack, insets: NSEdgeInsets(top: 18, left: 18, bottom: 18, right: 18))
+        let content = NSView()
+        // Keep both rows in the layout so switching visibility preserves the card size.
+        for row in [automaticUpdateChecksRow, updateActionRow] {
+            row.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(row)
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+                row.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+                row.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+                row.topAnchor.constraint(greaterThanOrEqualTo: content.topAnchor),
+                row.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor)
+            ])
+        }
+        return settingsCard(content, insets: NSEdgeInsets(top: 18, left: 18, bottom: 18, right: 18))
     }
 
     @objc private func openReleaseNotes() {
@@ -1124,20 +1134,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
 
     @objc private func openSupport() {
         onSupport()
-    }
-
-    private func layoutUpdateRows() {
-        NSLayoutConstraint.deactivate(updateRowWidthConstraints)
-        clearArrangedSubviews(updateCardStack)
-        var rows: [NSView] = [automaticUpdateChecksRow]
-        if availableUpdateVersion != nil {
-            rows += [updateDivider, updateActionRow]
-        }
-        rows.forEach { updateCardStack.addArrangedSubview($0) }
-        updateRowWidthConstraints = rows.map {
-            $0.widthAnchor.constraint(equalTo: updateCardStack.widthAnchor)
-        }
-        NSLayoutConstraint.activate(updateRowWidthConstraints)
     }
 
     private func buildAutoOffCard() -> NSView {

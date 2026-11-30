@@ -555,28 +555,37 @@ final class SettingsWindowControllerTests: XCTestCase {
         let support = try XCTUnwrap(view(in: content, accessibilityLabel: AppStrings.current().supportCapsomnia) as? NSButton)
         support.performClick(nil)
         XCTAssertTrue(supportOpened)
-        // The update card grows when an update is found while Settings is open.
-        // Both actions must stay visible and distinct, in every supported locale.
+        let window = try XCTUnwrap(controller.window)
+        // An update can arrive while Settings is open without moving the window or its footer.
         for language in AppLanguage.allCases {
             Preferences.language = language
-            controller.reloadText()
+            controller.show(page: .advancedSettings)
+            content.layoutSubtreeIfNeeded()
+            let windowFrame = window.frame
+            let originalToolsFrame = link.convert(link.bounds, to: content)
+            let originalSupportFrame = support.convert(support.bounds, to: content)
+            let strings = AppStrings.current()
             for availableVersion in [nil, "4.1.0", nil] as [String?] {
                 controller.updateAvailableVersion(availableVersion)
-                controller.show(page: .advancedSettings)
                 content.layoutSubtreeIfNeeded()
+                XCTAssertEqual(window.frame, windowFrame)
                 let toolsFrame = link.convert(link.bounds, to: content)
+                XCTAssertEqual(toolsFrame, originalToolsFrame)
                 XCTAssertTrue(content.bounds.contains(toolsFrame))
                 XCTAssertEqual(support.accessibilityLabel(), AppStrings.current().supportCapsomnia)
                 let supportFrame = support.convert(support.bounds, to: content)
+                XCTAssertEqual(supportFrame, originalSupportFrame)
                 XCTAssertTrue(content.bounds.contains(supportFrame))
                 XCTAssertGreaterThanOrEqual(supportFrame.minY, toolsFrame.maxY)
                 XCTAssertGreaterThanOrEqual(support.bounds.width + 1, support.intrinsicContentSize.width)
-                guard availableVersion != nil else { continue }
-                let update = try XCTUnwrap(
-                    visibleDescendants(of: content).first { (button: LEDButton) in
-                        button.title == AppStrings.current().updateAction
-                    }
+                let toggles: [LEDToggle] = visibleDescendants(of: content)
+                XCTAssertEqual(
+                    toggles.contains { $0.accessibilityLabel() == strings.automaticUpdateChecks },
+                    availableVersion == nil
                 )
+                let updateControl: LEDButton? = visibleDescendants(of: content).first { $0.title == strings.updateAction }
+                XCTAssertEqual(updateControl != nil, availableVersion != nil)
+                guard let update = updateControl else { continue }
                 let updateFrame = update.convert(update.bounds, to: content)
                 XCTAssertTrue(content.bounds.contains(updateFrame))
                 let version = try XCTUnwrap(

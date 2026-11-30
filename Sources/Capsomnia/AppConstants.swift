@@ -546,6 +546,7 @@ struct HotspotStrings {
         case .simplifiedChinese: return zh
         }
     }
+    var entryTitle: String { text("Network Settings", "네트워크 설정", "通信設定", "网络设置", "Réglages réseau") }
     var title: String { text("Hotspot", "핫스팟", "テザリング", "热点", "Partage de connexion") }
     var autoConnectTitle: String { text("Connect automatically when offline", "오프라인일 때 자동 연결", "切断時に自動接続", "离线时自动连接", "Connexion automatique hors ligne") }
     var description: String { text("While Capsomnia is on, try to join the saved hotspot after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 등록한 핫스팟에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたり、未接続の状態が続いたりすると、登録したテザリング先への接続を試みます。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接已保存的热点。", "Lorsque Capsomnia est actif, tenter de rejoindre le partage de connexion enregistré après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }

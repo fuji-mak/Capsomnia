@@ -565,6 +565,9 @@ final class SettingsWindowControllerTests: XCTestCase {
             let originalToolsFrame = link.convert(link.bounds, to: content)
             let originalSupportFrame = support.convert(support.bounds, to: content)
             let strings = AppStrings.current()
+            let networkEntry = try XCTUnwrap(view(in: content, accessibilityLabel: HotspotStrings.current().entryTitle))
+            let networkEntryFrame = networkEntry.convert(networkEntry.bounds, to: content)
+            XCTAssertTrue(content.bounds.contains(networkEntryFrame))
             for availableVersion in [nil, "4.1.0", nil] as [String?] {
                 controller.updateAvailableVersion(availableVersion)
                 content.layoutSubtreeIfNeeded()
@@ -577,17 +580,24 @@ final class SettingsWindowControllerTests: XCTestCase {
                 XCTAssertEqual(supportFrame, originalSupportFrame)
                 XCTAssertTrue(content.bounds.contains(supportFrame))
                 XCTAssertGreaterThanOrEqual(supportFrame.minY, toolsFrame.maxY)
+                XCTAssertLessThanOrEqual(supportFrame.maxY, networkEntryFrame.minY)
+                XCTAssertEqual(networkEntry.convert(networkEntry.bounds, to: content), networkEntryFrame)
                 XCTAssertGreaterThanOrEqual(support.bounds.width + 1, support.intrinsicContentSize.width)
                 let toggles: [LEDToggle] = visibleDescendants(of: content)
+                let autoChecks = toggles.first { $0.accessibilityLabel() == strings.automaticUpdateChecks }
                 XCTAssertEqual(
-                    toggles.contains { $0.accessibilityLabel() == strings.automaticUpdateChecks },
+                    autoChecks != nil,
                     availableVersion == nil
                 )
+                if let autoChecks {
+                    XCTAssertLessThanOrEqual(networkEntryFrame.maxY, autoChecks.convert(autoChecks.bounds, to: content).minY)
+                }
                 let updateControl: LEDButton? = visibleDescendants(of: content).first { $0.title == strings.updateAction }
                 XCTAssertEqual(updateControl != nil, availableVersion != nil)
                 guard let update = updateControl else { continue }
                 let updateFrame = update.convert(update.bounds, to: content)
                 XCTAssertTrue(content.bounds.contains(updateFrame))
+                XCTAssertLessThanOrEqual(networkEntryFrame.maxY, updateFrame.minY)
                 let version = try XCTUnwrap(
                     visibleDescendants(of: content).first { (label: NSTextField) in
                         label.stringValue == String(format: AppStrings.current().updateAvailableVersionFormat, "4.1.0")
@@ -644,7 +654,7 @@ final class SettingsWindowControllerTests: XCTestCase {
             let advancedToggles: [LEDToggle] = visibleDescendants(of: advancedContent)
             XCTAssertFalse(advancedToggles.contains { $0.accessibilityLabel() == keepAliveTitle })
             let entries: [DisclosureButton] = visibleDescendants(of: advancedContent)
-            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.title })
+            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.entryTitle })
             XCTAssertTrue(entry.accessibilityPerformPress())
             let panel = try XCTUnwrap(NSApplication.shared.windows.first {
                 $0.isVisible && $0 !== mainWindow && $0.title == HotspotStrings.current().title

@@ -9,7 +9,7 @@ All notable changes to Capsomnia will be documented in this file.
   20, then 30 seconds. After one minute without any available route, scan for
   the saved hotspot and wait one minute after each attempt while offline.
 - Group connection maintenance and automatic connection under Advanced Settings
-  > Hotspot, with Keychain password controls, status, and Location access.
+  > Network Settings, with Keychain password controls, status, and Location access.
 - Link to native macOS 26+ Instant Hotspot Automatic setup for waking nearby
   iPhones. The native system setting also applies while Capsomnia is off.
 - Bundle the full Insomnia MIT notice for adapted reconnect and Keychain behavior.

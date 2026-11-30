@@ -321,7 +321,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     func reloadText() {
         let strings = AppStrings.current()
         let hotspot = HotspotStrings.current()
-        hotspotEntryButton.setTitle(hotspot.title)
+        hotspotEntryButton.setTitle(hotspot.entryTitle)
         hotspotWindow?.title = hotspot.title
         hotspotTitle.stringValue = hotspot.autoConnectTitle
         hotspotDescription.stringValue = hotspot.description
@@ -703,11 +703,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             advancedLeftColumn.setCustomSpacing(22, after: preferencesCard)
             advancedLeftColumn.setCustomSpacing(8, after: systemBehaviorHeading)
 
-            advancedRightColumn.addArrangedSubview(hotspotEntryButton)
             advancedRightColumn.addArrangedSubview(shortcutHeading)
             advancedRightColumn.addArrangedSubview(shortcutCard)
             advancedRightColumn.addArrangedSubview(updateHeading)
             advancedRightColumn.addArrangedSubview(updateCard)
+            advancedRightColumn.addArrangedSubview(hotspotEntryButton)
             advancedRightColumn.addArrangedSubview(advancedRightSpacer)
             advancedRightColumn.addArrangedSubview(supportButton)
             advancedRightColumn.addArrangedSubview(toolsDownloadButton)

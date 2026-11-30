@@ -555,30 +555,49 @@ final class SettingsWindowControllerTests: XCTestCase {
         let support = try XCTUnwrap(view(in: content, accessibilityLabel: AppStrings.current().supportCapsomnia) as? NSButton)
         support.performClick(nil)
         XCTAssertTrue(supportOpened)
-        // The update card grows when an update is found while Settings is open.
-        // Both actions must stay visible and distinct, in every supported locale.
+        let window = try XCTUnwrap(controller.window)
+        // An update can arrive while Settings is open without moving the window or its footer.
         for language in AppLanguage.allCases {
             Preferences.language = language
-            controller.reloadText()
+            controller.show(page: .advancedSettings)
+            content.layoutSubtreeIfNeeded()
+            let windowFrame = window.frame
+            let originalToolsFrame = link.convert(link.bounds, to: content)
+            let originalSupportFrame = support.convert(support.bounds, to: content)
+            let strings = AppStrings.current()
+            let networkEntry = try XCTUnwrap(view(in: content, accessibilityLabel: HotspotStrings.current().title))
+            let networkEntryFrame = networkEntry.convert(networkEntry.bounds, to: content)
+            XCTAssertTrue(content.bounds.contains(networkEntryFrame))
             for availableVersion in [nil, "4.1.0", nil] as [String?] {
                 controller.updateAvailableVersion(availableVersion)
-                controller.show(page: .advancedSettings)
                 content.layoutSubtreeIfNeeded()
+                XCTAssertEqual(window.frame, windowFrame)
                 let toolsFrame = link.convert(link.bounds, to: content)
+                XCTAssertEqual(toolsFrame, originalToolsFrame)
                 XCTAssertTrue(content.bounds.contains(toolsFrame))
                 XCTAssertEqual(support.accessibilityLabel(), AppStrings.current().supportCapsomnia)
                 let supportFrame = support.convert(support.bounds, to: content)
+                XCTAssertEqual(supportFrame, originalSupportFrame)
                 XCTAssertTrue(content.bounds.contains(supportFrame))
                 XCTAssertGreaterThanOrEqual(supportFrame.minY, toolsFrame.maxY)
+                XCTAssertLessThanOrEqual(supportFrame.maxY, networkEntryFrame.minY)
+                XCTAssertEqual(networkEntry.convert(networkEntry.bounds, to: content), networkEntryFrame)
                 XCTAssertGreaterThanOrEqual(support.bounds.width + 1, support.intrinsicContentSize.width)
-                guard availableVersion != nil else { continue }
-                let update = try XCTUnwrap(
-                    visibleDescendants(of: content).first { (button: LEDButton) in
-                        button.title == AppStrings.current().updateAction
-                    }
+                let toggles: [LEDToggle] = visibleDescendants(of: content)
+                let autoChecks = toggles.first { $0.accessibilityLabel() == strings.automaticUpdateChecks }
+                XCTAssertEqual(
+                    autoChecks != nil,
+                    availableVersion == nil
                 )
+                if let autoChecks {
+                    XCTAssertLessThanOrEqual(networkEntryFrame.maxY, autoChecks.convert(autoChecks.bounds, to: content).minY)
+                }
+                let updateControl: LEDButton? = visibleDescendants(of: content).first { $0.title == strings.updateAction }
+                XCTAssertEqual(updateControl != nil, availableVersion != nil)
+                guard let update = updateControl else { continue }
                 let updateFrame = update.convert(update.bounds, to: content)
                 XCTAssertTrue(content.bounds.contains(updateFrame))
+                XCTAssertLessThanOrEqual(networkEntryFrame.maxY, updateFrame.minY)
                 let version = try XCTUnwrap(
                     visibleDescendants(of: content).first { (label: NSTextField) in
                         label.stringValue == String(format: AppStrings.current().updateAvailableVersionFormat, "4.1.0")
@@ -617,6 +636,175 @@ final class SettingsWindowControllerTests: XCTestCase {
         }
     }
 
+    func testHotspotWindowFitsScreenAndUsesScrollableLocalizedControls() throws {
+        let previousLanguage = Preferences.language
+        let previousSSID = Preferences.hotspotSSID
+        defer {
+            Preferences.language = previousLanguage
+            Preferences.hotspotSSID = previousSSID
+        }
+        _ = NSApplication.shared
+        for language in AppLanguage.allCases {
+            Preferences.language = language
+            Preferences.hotspotSSID = "Fixture"
+            let controller = makeController()
+            controller.show(page: .advancedSettings)
+            let mainWindow = try XCTUnwrap(controller.window)
+            let originalFrame = mainWindow.frame
+            let advancedContent = try XCTUnwrap(mainWindow.contentView)
+            let hotspotStrings = HotspotStrings.current()
+            let keepAliveTitle = AppStrings.current().keepHotspotAlive
+            let advancedToggles: [LEDToggle] = visibleDescendants(of: advancedContent)
+            XCTAssertFalse(advancedToggles.contains { $0.accessibilityLabel() == keepAliveTitle })
+            let entries: [DisclosureButton] = visibleDescendants(of: advancedContent)
+            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.title })
+            XCTAssertTrue(entry.accessibilityPerformPress())
+            let panel = try XCTUnwrap(NSApplication.shared.windows.first {
+                $0.isVisible && $0 !== mainWindow && $0.title == HotspotStrings.current().title
+            })
+            defer { panel.close(); controller.close() }
+            let content = try XCTUnwrap(panel.contentView)
+            content.layoutSubtreeIfNeeded()
+            let scroll: NSScrollView = try XCTUnwrap(descendants(of: content).first)
+            let document = try XCTUnwrap(scroll.documentView)
+            document.layoutSubtreeIfNeeded()
+            XCTAssertTrue(scroll.hasVerticalScroller)
+            XCTAssertEqual(mainWindow.frame, originalFrame)
+            XCTAssertLessThanOrEqual(panel.frame.height, (panel.screen?.visibleFrame.height ?? 720) - 40)
+            let hotspotToggles: [LEDToggle] = visibleDescendants(of: document)
+            XCTAssertEqual(hotspotToggles.compactMap { $0.accessibilityLabel() }, [
+                keepAliveTitle, hotspotStrings.autoConnectTitle
+            ])
+            let fields: [NSTextField] = descendants(of: document)
+            XCTAssertTrue(fields.contains { $0.accessibilityLabel() == hotspotStrings.retryInterval && $0.isEditable })
+            let ssid = try XCTUnwrap(fields.first { $0.accessibilityLabel() == hotspotStrings.ssid && $0.isEditable })
+            XCTAssertEqual(ssid.stringValue, "Fixture")
+            XCTAssertTrue(fields.contains { !$0.isEditable && $0.stringValue == hotspotStrings.ssid })
+            XCTAssertTrue(fields.contains { !$0.isEditable && $0.stringValue == hotspotStrings.password })
+            XCTAssertTrue(fields.contains { $0 is NSSecureTextField })
+            let native = try XCTUnwrap(fields.first { $0.stringValue == HotspotStrings.current().instantHotspot })
+            XCTAssertGreaterThan(native.frame.height, 0)
+            let locationHint = try XCTUnwrap(fields.first { $0.stringValue == hotspotStrings.locationRequirement })
+            let privacyNote = try XCTUnwrap(fields.first { $0.stringValue == hotspotStrings.locationPrivacy })
+            let buttons: [NSButton] = visibleDescendants(of: document)
+            let allowLocation = try XCTUnwrap(buttons.first { $0.title == hotspotStrings.requestLocation })
+            XCTAssertLessThanOrEqual(
+                locationHint.convert(locationHint.bounds, to: document).maxY,
+                privacyNote.convert(privacyNote.bounds, to: document).minY
+            )
+            XCTAssertLessThanOrEqual(
+                privacyNote.convert(privacyNote.bounds, to: document).maxY,
+                allowLocation.convert(allowLocation.bounds, to: document).minY
+            )
+            controller.updateHotspotReconnectStatus(.needsLocation)
+            let activeFields: [NSTextField] = visibleDescendants(of: document)
+            XCTAssertEqual(activeFields.filter { $0.stringValue == hotspotStrings.locationRequirement }.count, 1)
+            XCTAssertEqual(locationHint.textColor, Brand.led)
+            XCTAssertEqual(privacyNote.textColor, Brand.textDim)
+            controller.updateHotspotReconnectStatus(.ready)
+            XCTAssertFalse(locationHint.isHidden)
+            XCTAssertEqual(locationHint.textColor, Brand.textDim)
+            document.layoutSubtreeIfNeeded()
+            for field in fields where !field.isHidden {
+                let frame = field.convert(field.bounds, to: document)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0)
+                XCTAssertLessThanOrEqual(frame.maxX, document.bounds.width + 1)
+            }
+            panel.makeFirstResponder(nil)
+            Preferences.hotspotSSID = "Changed outside editor"
+            controller.reloadText()
+            XCTAssertEqual(ssid.stringValue, "Changed outside editor")
+        }
+    }
+
+    func testHotspotRetryIntervalCanBeEditedBeforeAutoConnectIsEnabled() throws {
+        let previousAutoConnect = Preferences.autoConnectHotspot
+        let previousInterval = Preferences.hotspotRetryIntervalSeconds
+        defer {
+            Preferences.autoConnectHotspot = previousAutoConnect
+            Preferences.hotspotRetryIntervalSeconds = previousInterval
+        }
+        Preferences.autoConnectHotspot = false
+        Preferences.hotspotRetryIntervalSeconds = 60
+        _ = NSApplication.shared
+        let controller = makeController(onHotspotRetryIntervalChange: { Preferences.hotspotRetryIntervalSeconds = $0 })
+        controller.show(page: .advancedSettings)
+        controller.showHotspotSettings()
+        let strings = HotspotStrings.current()
+        let panel = try XCTUnwrap(NSApplication.shared.windows.first { $0.isVisible && $0.title == strings.title })
+        defer { panel.close(); controller.close() }
+        let content = try XCTUnwrap(panel.contentView)
+        content.layoutSubtreeIfNeeded()
+        let fields: [NSTextField] = visibleDescendants(of: content)
+        let field = try XCTUnwrap(fields.first { $0.accessibilityLabel() == strings.retryInterval })
+        let intervalFrame = field.convert(field.bounds, to: content)
+        XCTAssertEqual(field.stringValue, "60")
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "3"
+        XCTAssertTrue(panel.makeFirstResponder(nil))
+        XCTAssertEqual(Preferences.hotspotReconnectConfiguration.retryIntervalSeconds, 3)
+        XCTAssertFalse(Preferences.hotspotReconnectConfiguration.enabled)
+
+        Preferences.autoConnectHotspot = true
+        controller.reloadText()
+        content.layoutSubtreeIfNeeded()
+        let enabledFields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertTrue(enabledFields.contains { $0 === field })
+        XCTAssertEqual(field.convert(field.bounds, to: content), intervalFrame)
+        XCTAssertEqual(field.stringValue, "3")
+
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "0"
+        XCTAssertTrue(panel.makeFirstResponder(nil))
+        XCTAssertEqual(field.stringValue, "3")
+        XCTAssertEqual(Preferences.hotspotRetryIntervalSeconds, 3)
+        let invalidFields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertTrue(invalidFields.contains { $0.stringValue == strings.invalidRetryInterval })
+
+        XCTAssertTrue(panel.makeFirstResponder(field))
+        try XCTUnwrap(field.currentEditor()).string = "１"
+        panel.close()
+        XCTAssertEqual(Preferences.hotspotRetryIntervalSeconds, 1)
+    }
+
+    func testHotspotPasswordIsTransientAndSaveFailureVisible() throws {
+        let previousLanguage = Preferences.language
+        let previousSSID = Preferences.hotspotSSID
+        Preferences.language = .english
+        Preferences.hotspotSSID = "Fixture"
+        defer { Preferences.language = previousLanguage; Preferences.hotspotSSID = previousSSID }
+        _ = NSApplication.shared
+        var savedPassword: String?
+        var finish: ((Bool) -> Void)?
+        let controller = makeController(onHotspotPasswordSave: { password, ssid, completion in
+            XCTAssertEqual(ssid, "Fixture")
+            savedPassword = password
+            finish = completion
+        })
+        controller.show(page: .advancedSettings)
+        controller.showHotspotSettings()
+        let panel = try XCTUnwrap(NSApplication.shared.windows.first {
+            $0.isVisible && $0.title == HotspotStrings.current().title
+        })
+        defer { panel.close(); controller.close() }
+        let content = try XCTUnwrap(panel.contentView)
+        let secure: NSSecureTextField = try XCTUnwrap(descendants(of: content).first)
+        let buttons: [NSButton] = descendants(of: content)
+        let save = try XCTUnwrap(buttons.first { $0.title == HotspotStrings.current().save })
+        secure.stringValue = "fixture"
+        save.performClick(nil)
+        XCTAssertEqual(savedPassword, "fixture")
+        XCTAssertEqual(secure.stringValue, "")
+        XCTAssertFalse(save.isEnabled)
+        finish?(false)
+        XCTAssertTrue(save.isEnabled)
+        let fields: [NSTextField] = visibleDescendants(of: content)
+        XCTAssertTrue(fields.contains { $0.stringValue == HotspotStrings.current().editFailed })
+        secure.stringValue = "unsaved"
+        panel.close()
+        XCTAssertEqual(secure.stringValue, "")
+    }
+
     private func makeController(
         onKeyboardShortcutRecordingChange: @escaping (Bool) -> Void = { _ in },
         onAutoOffMinutesChange: @escaping (Int) -> Void = { _ in },
@@ -627,7 +815,9 @@ final class SettingsWindowControllerTests: XCTestCase {
         },
         onAutomaticUpdateChecksChange: @escaping (Bool) -> Void = { _ in },
         onToolsDownload: @escaping () -> Void = {},
-        onSupport: @escaping () -> Void = {}
+        onSupport: @escaping () -> Void = {},
+        onHotspotRetryIntervalChange: @escaping (Int) -> Void = { _ in },
+        onHotspotPasswordSave: @escaping (String, String, @escaping (Bool) -> Void) -> Void = { _, _, done in done(false) }
     ) -> SettingsWindowController {
         SettingsWindowController(
             onDedicatedCapsLockModeChange: { _ in },
@@ -648,7 +838,9 @@ final class SettingsWindowControllerTests: XCTestCase {
             onFinishInitialSetup: {},
             currentVersion: "4.0.0",
             onToolsDownload: onToolsDownload,
-            onSupport: onSupport
+            onSupport: onSupport,
+            onHotspotRetryIntervalChange: onHotspotRetryIntervalChange,
+            onHotspotPasswordSave: onHotspotPasswordSave
         )
     }
 

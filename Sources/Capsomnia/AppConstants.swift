@@ -184,7 +184,7 @@ struct AppStrings {
                 keepDisplayAwake: "Use Computer Use and similar tools",
                 keepDisplayAwakeDesc: "Prevents screen locking while Capsomnia is on for tasks that use the screen. Power consumption and device temperature may increase.",
                 keepHotspotAlive: "Keep hotspot connected",
-                keepHotspotAliveDesc: "Prevents the hotspot connection from disconnecting automatically when idle.",
+                keepHotspotAliveDesc: "Helps prevent idle disconnections.",
                 ignoreExternalCapsLockOffWhileLidClosed: "Prevent turn-offs from Caps Lock sync",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "While the lid is closed, sleep prevention continues even if a remote connection or similar source turns Caps Lock off.",
                 hideCapsLockIndicator: "Hide the Caps Lock indicator",
@@ -256,7 +256,7 @@ struct AppStrings {
                 keepDisplayAwake: "Autoriser Computer Use et outils similaires",
                 keepDisplayAwakeDesc: "Empêche le verrouillage de l’écran pendant que Capsomnia est activé pour les tâches qui utilisent l’écran. La consommation d’énergie et la température du Mac peuvent augmenter.",
                 keepHotspotAlive: "Maintenir le partage de connexion",
-                keepHotspotAliveDesc: "Évite que le partage de connexion se coupe automatiquement en cas d’inactivité.",
+                keepHotspotAliveDesc: "Évite les coupures en cas d’inactivité.",
                 ignoreExternalCapsLockOffWhileLidClosed: "Ignorer la désactivation à distance de Verr. maj.",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "Lorsque le capot est fermé, le Mac reste éveillé même si une connexion à distance ou une autre source désactive le verrouillage des majuscules.",
                 hideCapsLockIndicator: "Masquer l’indicateur de verrouillage des majuscules",
@@ -328,7 +328,7 @@ struct AppStrings {
                 keepDisplayAwake: "Computer Use 등 사용",
                 keepDisplayAwakeDesc: "화면을 사용하는 작업을 위해 Capsomnia가 켜져 있는 동안 화면 잠금을 방지합니다. 전력 소비와 기기 온도가 증가할 수 있습니다.",
                 keepHotspotAlive: "핫스팟 연결 유지",
-                keepHotspotAliveDesc: "핫스팟 연결이 유휴 상태에서 자동으로 끊어지지 않도록 합니다.",
+                keepHotspotAliveDesc: "사용하지 않을 때 연결 끊김을 방지합니다.",
                 ignoreExternalCapsLockOffWhileLidClosed: "Caps Lock 동기화로 인한 꺼짐 방지",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "덮개를 닫은 동안 원격 연결 등으로 Caps Lock이 꺼져도 잠자기 방지를 유지합니다.",
                 hideCapsLockIndicator: "Caps Lock 표시기 숨기기",
@@ -400,7 +400,7 @@ struct AppStrings {
                 keepDisplayAwake: "Computer Use等を使う",
                 keepDisplayAwakeDesc: "画面を使う処理のために、Capsomniaがオンの時は画面ロックを防ぎます。消費電力や本体温度が上昇する可能性があります。",
                 keepHotspotAlive: "テザリング接続を維持",
-                keepHotspotAliveDesc: "テザリング中に、通信がないときの自動切断を防ぎます。",
+                keepHotspotAliveDesc: "通信がないときの切断を防ぎます。",
                 ignoreExternalCapsLockOffWhileLidClosed: "Caps Lockの同期によるオフを防ぐ",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "蓋を閉じている間、リモート接続などでCaps Lockがオフになってもスリープ抑止を続けます。",
                 hideCapsLockIndicator: "Caps Lockインジケータを非表示",
@@ -472,7 +472,7 @@ struct AppStrings {
                 keepDisplayAwake: "使用 Computer Use 等工具",
                 keepDisplayAwakeDesc: "为支持需要使用屏幕的任务，Capsomnia 开启时会防止屏幕锁定。功耗和机身温度可能会上升。",
                 keepHotspotAlive: "保持热点连接",
-                keepHotspotAliveDesc: "防止热点连接在空闲时自动断开。",
+                keepHotspotAliveDesc: "防止空闲时断开连接。",
                 ignoreExternalCapsLockOffWhileLidClosed: "防止 Caps Lock 同步导致关闭",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "合盖时，即使远程连接等导致 Caps Lock 关闭，也会继续防止睡眠。",
                 hideCapsLockIndicator: "隐藏大写锁定指示器",
@@ -548,7 +548,7 @@ struct HotspotStrings {
     }
     var title: String { text("Network Settings", "네트워크 설정", "通信設定", "网络设置", "Réglages réseau") }
     var autoConnectTitle: String { text("Connect automatically when offline", "오프라인일 때 자동 연결", "切断時に自動接続", "离线时自动连接", "Connexion automatique hors ligne") }
-    var description: String { text("While Capsomnia is on, try to join the saved Wi-Fi network after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 등록한 Wi-Fi에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたり、未接続の状態が続いたりすると、登録したWi-Fiへの接続を試みます。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接已保存的 Wi-Fi 网络。", "Lorsque Capsomnia est actif, tenter de rejoindre le réseau Wi-Fi enregistré après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
+    var description: String { text("Tries the saved Wi-Fi network while Capsomnia is on.", "Capsomnia가 켜져 있는 동안 등록한 Wi-Fi에 연결을 시도합니다.", "Capsomniaがオンの間、登録したWi-Fiに接続を試みます。", "Capsomnia 开启时，尝试连接已保存的 Wi-Fi 网络。", "Tente de rejoindre le réseau Wi-Fi enregistré lorsque Capsomnia est actif.") }
     var ssid: String { text("Wi-Fi network name (SSID)", "연결할 Wi-Fi 이름 (SSID)", "接続先のWi-Fi名（SSID）", "要连接的 Wi-Fi 名称（SSID）", "Nom du réseau Wi-Fi (SSID)") }
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
@@ -556,16 +556,15 @@ struct HotspotStrings {
     var requestLocation: String { text("Allow Location access", "위치 접근 허용", "位置情報を許可", "允许位置访问", "Autoriser la localisation") }
     var locationSettings: String { text("Location Settings", "위치 설정", "位置情報設定", "位置设置", "Réglages de localisation") }
     var wifiSettings: String { text("Open Wi-Fi Settings", "Wi-Fi 설정 열기", "Wi-Fi設定を開く", "打开 Wi-Fi 设置", "Ouvrir les réglages Wi-Fi") }
-    var instantHotspot: String { text("To wake a nearby iPhone hotspot, use macOS 26 or later: Wi-Fi Settings > Ask to join hotspots > Automatic. Use the same Apple Account or Family Sharing, with Wi-Fi and Bluetooth on. This system setting also works when Capsomnia is off; no hotspot password is needed.", "근처 iPhone 핫스팟을 켜려면 macOS 26 이상에서 Wi-Fi 설정 > 핫스팟 연결 요청 > 자동을 선택하세요. 동일한 Apple 계정 또는 가족 공유를 사용하고 Wi-Fi와 Bluetooth를 켜세요. 이 시스템 설정은 Capsomnia가 꺼져 있어도 작동하며 핫스팟 암호가 필요하지 않습니다.", "近くのiPhoneのホットスポットを起動するには、macOS 26以降のWi-Fi設定で「ホットスポットへの接続を確認」を「自動」にします。同じApple Accountまたはファミリー共有を使い、Wi-FiとBluetoothをオンにしてください。このシステム設定はCapsomniaがオフでも機能し、パスワードは不要です。", "要唤醒附近的 iPhone 热点，请在 macOS 26 或更高版本的 Wi-Fi 设置中，将“询问是否加入热点”设为“自动”。使用同一 Apple 账户或家人共享，并开启 Wi-Fi 和蓝牙。此系统设置在 Capsomnia 关闭时也有效，无需热点密码。", "Pour activer un iPhone à proximité sous macOS 26 ou ultérieur, choisissez la connexion automatique aux partages de connexion dans les réglages Wi-Fi. Activez le Wi-Fi et le Bluetooth et utilisez le même compte Apple ou le partage familial. Ce réglage fonctionne aussi lorsque Capsomnia est désactivé, sans mot de passe.") }
+    var instantHotspot: String { text("To wake an iPhone hotspot on macOS 26 or later, set “Ask to join hotspots” to “Automatic”.", "macOS 26 이상에서 iPhone 핫스팟을 켜려면 ‘핫스팟 연결 요청’을 ‘자동’으로 설정하세요.", "iPhoneのテザリングを自動で開始するには、macOS 26以降で「ホットスポットへの接続を確認」を「自動」に設定します。", "在 macOS 26 或更高版本中，将“询问是否加入热点”设为“自动”即可唤醒 iPhone 热点。", "Sous macOS 26 ou ultérieur, réglez la connexion aux partages de connexion sur « Automatique » pour activer celui de l’iPhone.") }
     var saved: String { text("Password saved in Keychain.", "암호를 키체인에 저장했습니다.", "キーチェーンに保存しました。", "密码已保存到钥匙串。", "Mot de passe enregistré dans le trousseau.") }
     var forgotten: String { text("Password forgotten for this SSID.", "이 SSID의 암호를 삭제했습니다.", "このSSIDのパスワードを削除しました。", "已忘记此 SSID 的密码。", "Mot de passe oublié pour ce réseau.") }
     var editFailed: String { text("Keychain change failed. Check access and try again. Existing credentials were not removed automatically.", "키체인 변경에 실패했습니다. 접근 권한을 확인하고 다시 시도하세요. 기존 암호는 자동 삭제되지 않았습니다.", "キーチェーンの変更に失敗しました。アクセス権を確認して再試行してください。既存の認証情報は自動削除されません。", "钥匙串更改失败。请检查访问权限后重试。现有凭据不会被自动删除。", "Échec de la modification du trousseau. Vérifiez les droits d’accès et réessayez.") }
-    func status(_ status: HotspotReconnectStatus) -> String {
+    func status(_ status: HotspotReconnectStatus) -> String? {
         switch status {
-        case .disabled: return text("Auto-connect is off.", "자동 연결 꺼짐.", "自動接続はオフです。", "自动连接已关闭。", "Connexion automatique désactivée.")
+        case .disabled, .ready: return nil
         case .sessionInactive: return text("Ready when Capsomnia turns on.", "Capsomnia가 켜지면 대기합니다.", "Capsomniaがオンになると待機します。", "Capsomnia 开启后就绪。", "En attente de l’activation de Capsomnia.")
         case .needsSSID: return text("Enter a Wi-Fi network name.", "연결할 Wi-Fi 이름을 입력하세요.", "接続先のWi-Fi名を入力してください。", "请输入要连接的 Wi-Fi 名称。", "Saisissez le nom du réseau Wi-Fi.")
-        case .ready: return text("Wi-Fi monitoring is ready.", "Wi-Fi 감시 준비 완료.", "Wi-Fi監視の準備ができました。", "Wi-Fi 监测已就绪。", "Surveillance Wi-Fi active.")
         case .waiting: return text("Waiting for Wi-Fi; retries use 5–30 second backoff.", "Wi-Fi 대기 중. 5~30초 간격으로 재시도합니다.", "Wi-Fiを待機中。5〜30秒間隔で再試行します。", "正在等待 Wi-Fi；重试间隔为 5 至 30 秒。", "En attente du Wi-Fi.")
         case .credentialsRejected: return text("Check and save the Wi-Fi password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")
         case .exhausted: return text("Quick retries ended. Waiting to retry.", "빠른 재시도가 끝났습니다. 다시 시도하기 전까지 대기 중입니다.", "短い間隔での再試行が終了しました。次の試行まで待機します。", "快速重试已结束，正在等待下次尝试。", "Tentatives rapides terminées. En attente du prochain essai.")

@@ -889,13 +889,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     }
 
     func updateHotspotReconnectStatus(_ status: HotspotReconnectStatus) {
-        hotspotStatusLabel.stringValue = HotspotStrings.current().status(status)
+        let message = HotspotStrings.current().status(status)
+        hotspotStatusLabel.stringValue = message ?? ""
+        hotspotStatusLabel.isHidden = message == nil
     }
 
     func showHotspotSettings() {
         if hotspotWindow == nil {
             let available = window?.screen?.visibleFrame.height ?? NSScreen.main?.visibleFrame.height ?? 720
-            let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: min(600, available - 80)),
+            let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: min(500, available - 80)),
                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
             panel.isReleasedWhenClosed = false
             panel.delegate = self

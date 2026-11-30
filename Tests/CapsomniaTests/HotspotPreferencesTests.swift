@@ -7,8 +7,8 @@ final class HotspotPreferencesTests: XCTestCase {
         XCTAssertEqual(HotspotReconnectConfiguration(ssid: "  Phone \n").ssid, "Phone")
     }
 
-    func testHotspotLabelsAndStatusesAreLocalizedForAllLanguages() {
-        let statuses: [HotspotReconnectStatus] = [.disabled, .sessionInactive, .needsSSID, .ready, .waiting,
+    func testHotspotLabelsAndStatusesAreLocalizedForAllLanguages() throws {
+        let statuses: [HotspotReconnectStatus] = [.sessionInactive, .needsSSID, .waiting,
             .joining, .needsLocation, .passwordMissing, .passwordUnreadable, .targetNotVisible,
             .interfaceUnavailable, .associationFailed]
         for language in AppLanguage.allCases {
@@ -16,8 +16,10 @@ final class HotspotPreferencesTests: XCTestCase {
             XCTAssertFalse(strings.title.isEmpty)
             XCTAssertFalse(strings.password.isEmpty)
             XCTAssertTrue(strings.instantHotspot.contains("26"))
+            XCTAssertNil(strings.status(.disabled))
+            XCTAssertNil(strings.status(.ready))
             for status in statuses {
-                XCTAssertFalse(strings.status(status).isEmpty)
+                XCTAssertFalse(try XCTUnwrap(strings.status(status)).isEmpty)
                 if language != .english {
                     XCTAssertNotEqual(strings.status(status), HotspotStrings.localized(for: .english).status(status))
                 }

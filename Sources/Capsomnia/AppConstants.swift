@@ -399,8 +399,8 @@ struct AppStrings {
                 openAtLoginDesc: "サインイン後にCapsomniaを自動で起動します。",
                 keepDisplayAwake: "Computer Use等を使う",
                 keepDisplayAwakeDesc: "画面を使う処理のために、Capsomniaがオンの時は画面ロックを防ぎます。消費電力や本体温度が上昇する可能性があります。",
-                keepHotspotAlive: "テザリング時に接続を維持",
-                keepHotspotAliveDesc: "テザリングがアイドル時に自動切断されないようにします",
+                keepHotspotAlive: "接続を維持",
+                keepHotspotAliveDesc: "テザリング中に、通信がないときの自動切断を防ぎます。",
                 ignoreExternalCapsLockOffWhileLidClosed: "Caps Lockの同期によるオフを防ぐ",
                 ignoreExternalCapsLockOffWhileLidClosedDesc: "蓋を閉じている間、リモート接続などでCaps Lockがオフになってもスリープ抑止を続けます。",
                 hideCapsLockIndicator: "Caps Lockインジケータを非表示",
@@ -546,9 +546,10 @@ struct HotspotStrings {
         case .simplifiedChinese: return zh
         }
     }
-    var title: String { text("Auto-connect to hotspot", "핫스팟 자동 연결", "ホットスポットに自動接続", "自动连接热点", "Connexion automatique au partage de connexion") }
-    var description: String { text("While Capsomnia is on, try a visible hotspot after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 검색되는 핫스팟에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたときや、無接続が続くときに、発信中のホットスポットへの接続を試します。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接正在广播的热点。", "Lorsque Capsomnia est actif, tenter de rejoindre le partage de connexion visible après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
-    var ssid: String { text("Hotspot Wi-Fi name (SSID)", "핫스팟 Wi-Fi 이름 (SSID)", "ホットスポットのWi-Fi名 (SSID)", "热点 Wi-Fi 名称 (SSID)", "Nom du réseau Wi-Fi (SSID)") }
+    var title: String { text("Hotspot", "핫스팟", "テザリング", "热点", "Partage de connexion") }
+    var autoConnectTitle: String { text("Connect automatically when offline", "오프라인일 때 자동 연결", "切断時に自動接続", "离线时自动连接", "Connexion automatique hors ligne") }
+    var description: String { text("While Capsomnia is on, try to join the saved hotspot after losing regular Wi-Fi and periodically while offline.", "Capsomnia가 켜져 있을 때 일반 Wi-Fi 연결이 끊기거나 오프라인 상태가 계속되면 등록한 핫스팟에 연결을 시도합니다.", "Capsomniaがオンの間、通常のWi-Fiが切れたり、未接続の状態が続いたりすると、登録したテザリング先への接続を試みます。", "Capsomnia 开启时，普通 Wi-Fi 断开后以及持续离线时，会尝试连接已保存的热点。", "Lorsque Capsomnia est actif, tenter de rejoindre le partage de connexion enregistré après la perte du Wi-Fi habituel, puis périodiquement en l’absence de réseau.") }
+    var ssid: String { text("Hotspot Wi-Fi name (SSID)", "핫스팟 Wi-Fi 이름 (SSID)", "テザリング先のWi-Fi名 (SSID)", "热点 Wi-Fi 名称 (SSID)", "Nom du réseau Wi-Fi (SSID)") }
     var password: String { text("Password (saved only in Keychain)", "암호 (키체인에만 저장)", "パスワード (キーチェーンのみに保存)", "密码（仅存于钥匙串）", "Mot de passe (conservé dans le trousseau)") }
     var save: String { text("Save password", "암호 저장", "パスワードを保存", "保存密码", "Enregistrer le mot de passe") }
     var forget: String { text("Forget password", "암호 삭제", "パスワードを削除", "忘记密码", "Oublier le mot de passe") }
@@ -563,7 +564,7 @@ struct HotspotStrings {
         switch status {
         case .disabled: return text("Auto-connect is off.", "자동 연결 꺼짐.", "自動接続はオフです。", "自动连接已关闭。", "Connexion automatique désactivée.")
         case .sessionInactive: return text("Ready when Capsomnia turns on.", "Capsomnia가 켜지면 대기합니다.", "Capsomniaがオンになると待機します。", "Capsomnia 开启后就绪。", "En attente de l’activation de Capsomnia.")
-        case .needsSSID: return text("Enter a hotspot Wi-Fi name.", "핫스팟 Wi-Fi 이름을 입력하세요.", "ホットスポットのWi-Fi名を入力してください。", "请输入热点 Wi-Fi 名称。", "Saisissez le nom du réseau Wi-Fi.")
+        case .needsSSID: return text("Enter a hotspot Wi-Fi name.", "핫스팟 Wi-Fi 이름을 입력하세요.", "テザリング先のWi-Fi名を入力してください。", "请输入热点 Wi-Fi 名称。", "Saisissez le nom du réseau Wi-Fi.")
         case .ready: return text("Wi-Fi monitoring is ready.", "Wi-Fi 감시 준비 완료.", "Wi-Fi監視の準備ができました。", "Wi-Fi 监测已就绪。", "Surveillance Wi-Fi active.")
         case .waiting: return text("Waiting for Wi-Fi; retries use 5–30 second backoff.", "Wi-Fi 대기 중. 5~30초 간격으로 재시도합니다.", "Wi-Fiを待機中。5〜30秒間隔で再試行します。", "正在等待 Wi-Fi；重试间隔为 5 至 30 秒。", "En attente du Wi-Fi.")
         case .credentialsRejected: return text("Check and save the hotspot password.", "암호를 확인하고 저장하세요.", "パスワードを確認して再保存してください。", "请检查并重新保存密码。", "Vérifiez et enregistrez le mot de passe.")

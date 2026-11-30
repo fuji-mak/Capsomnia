@@ -6,10 +6,10 @@ All notable changes to Capsomnia will be documented in this file.
 
 - Add opt-in hotspot auto-connect with an SSID-filtered CoreWLAN scan after a
   five-second Wi-Fi outage during a raw Caps Lock session. Retry after 5, 10,
-  20, then 30 seconds. After five minutes without any available route, scan for
-  the saved hotspot and try again five minutes after each attempt while offline.
-- Add a scrollable hotspot Settings window with Keychain-only password Save and
-  Forget, safe status messages, and Location access controls in all five languages.
+  20, then 30 seconds. After one minute without any available route, scan for
+  the saved hotspot and wait one minute after each attempt while offline.
+- Group connection maintenance and automatic connection under Advanced Settings
+  > Hotspot, with Keychain password controls, status, and Location access.
 - Link to native macOS 26+ Instant Hotspot Automatic setup for waking nearby
   iPhones. The native system setting also applies while Capsomnia is off.
 - Bundle the full Insomnia MIT notice for adapted reconnect and Keychain behavior.

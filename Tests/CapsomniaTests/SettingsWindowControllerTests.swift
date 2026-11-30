@@ -629,7 +629,14 @@ final class SettingsWindowControllerTests: XCTestCase {
             controller.show(page: .advancedSettings)
             let mainWindow = try XCTUnwrap(controller.window)
             let originalFrame = mainWindow.frame
-            controller.showHotspotSettings()
+            let advancedContent = try XCTUnwrap(mainWindow.contentView)
+            let hotspotStrings = HotspotStrings.current()
+            let keepAliveTitle = AppStrings.current().keepHotspotAlive
+            let advancedToggles: [LEDToggle] = visibleDescendants(of: advancedContent)
+            XCTAssertFalse(advancedToggles.contains { $0.accessibilityLabel() == keepAliveTitle })
+            let entries: [DisclosureButton] = visibleDescendants(of: advancedContent)
+            let entry = try XCTUnwrap(entries.first { $0.accessibilityLabel() == hotspotStrings.title })
+            XCTAssertTrue(entry.accessibilityPerformPress())
             let panel = try XCTUnwrap(NSApplication.shared.windows.first {
                 $0.isVisible && $0 !== mainWindow && $0.title == HotspotStrings.current().title
             })
@@ -642,9 +649,15 @@ final class SettingsWindowControllerTests: XCTestCase {
             XCTAssertTrue(scroll.hasVerticalScroller)
             XCTAssertEqual(mainWindow.frame, originalFrame)
             XCTAssertLessThanOrEqual(panel.frame.height, (panel.screen?.visibleFrame.height ?? 720) - 40)
+            let hotspotToggles: [LEDToggle] = visibleDescendants(of: document)
+            XCTAssertEqual(hotspotToggles.compactMap { $0.accessibilityLabel() }, [
+                keepAliveTitle, hotspotStrings.autoConnectTitle
+            ])
             let fields: [NSTextField] = descendants(of: document)
-            let ssid = try XCTUnwrap(fields.first { $0.placeholderString == HotspotStrings.current().ssid })
+            let ssid = try XCTUnwrap(fields.first { $0.accessibilityLabel() == hotspotStrings.ssid && $0.isEditable })
             XCTAssertEqual(ssid.stringValue, "Fixture")
+            XCTAssertTrue(fields.contains { !$0.isEditable && $0.stringValue == hotspotStrings.ssid })
+            XCTAssertTrue(fields.contains { !$0.isEditable && $0.stringValue == hotspotStrings.password })
             XCTAssertTrue(fields.contains { $0 is NSSecureTextField })
             let native = try XCTUnwrap(fields.first { $0.stringValue == HotspotStrings.current().instantHotspot })
             XCTAssertGreaterThan(native.frame.height, 30)

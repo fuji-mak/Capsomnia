@@ -100,7 +100,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private let hotspotTitle = brandLabel(size: 13, weight: .medium, color: Brand.text)
     private let hotspotDescription = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotToggle = LEDToggle(isOn: Preferences.autoConnectHotspot)
+    private let hotspotSSIDLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotSSIDField = NSTextField()
+    private let hotspotPasswordLabel = brandLabel(size: 11, color: Brand.textDim, wraps: true)
     private let hotspotPasswordField = NSSecureTextField()
     private let hotspotSaveButton = NSButton()
     private let hotspotForgetButton = NSButton()
@@ -324,12 +326,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         let hotspot = HotspotStrings.current()
         hotspotEntryButton.setTitle(hotspot.title)
         hotspotWindow?.title = hotspot.title
-        hotspotTitle.stringValue = hotspot.title
+        hotspotTitle.stringValue = hotspot.autoConnectTitle
         hotspotDescription.stringValue = hotspot.description
-        hotspotToggle.setAccessibilityLabel(hotspot.title)
-        hotspotSSIDField.placeholderString = hotspot.ssid
+        hotspotToggle.setAccessibilityLabel(hotspot.autoConnectTitle)
+        hotspotSSIDLabel.stringValue = hotspot.ssid
         hotspotSSIDField.setAccessibilityLabel(hotspot.ssid)
-        hotspotPasswordField.placeholderString = hotspot.password
+        hotspotPasswordLabel.stringValue = hotspot.password
         hotspotPasswordField.setAccessibilityLabel(hotspot.password)
         hotspotSaveButton.title = hotspot.save
         hotspotForgetButton.title = hotspot.forget
@@ -931,6 +933,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     }
 
     private func buildHotspotCard() -> NSView {
+        keepHotspotAliveToggle.onToggle = { [weak self] enabled in
+            self?.onKeepHotspotAliveChange(enabled)
+            self?.updateValues()
+        }
         hotspotSSIDField.stringValue = Preferences.hotspotSSID
         hotspotSSIDField.delegate = self
         hotspotToggle.onToggle = { [weak self] enabled in
@@ -955,11 +961,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         locationActions.spacing = 8
         hotspotEditLabel.isHidden = true
         let stack = cardRows([
+            settingRow(title: keepHotspotAliveTitle, desc: keepHotspotAliveDesc, accessory: keepHotspotAliveToggle),
+            brandDivider(),
             settingRow(title: hotspotTitle, desc: hotspotDescription, accessory: hotspotToggle),
-            hotspotSSIDField, hotspotPasswordField, actions, hotspotEditLabel,
-            hotspotStatusLabel, locationActions, brandDivider(),
+            hotspotStatusLabel,
+            hotspotSSIDLabel, hotspotSSIDField,
+            hotspotPasswordLabel, hotspotPasswordField,
+            actions, hotspotEditLabel,
+            locationActions, brandDivider(),
             instantHotspotDescription, hotspotWiFiSettingsButton
         ])
+        stack.setCustomSpacing(5, after: hotspotSSIDLabel)
+        stack.setCustomSpacing(5, after: hotspotPasswordLabel)
         return settingsCard(stack, insets: NSEdgeInsets(top: 14, left: 18, bottom: 14, right: 18))
     }
 
@@ -1011,10 +1024,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     @objc private func openHotspotWiFiSettings() { HotspotReconnectController.openWiFiSettings() }
 
     private func buildSystemCard() -> NSView {
-        keepHotspotAliveToggle.onToggle = { [weak self] enabled in
-            self?.onKeepHotspotAliveChange(enabled)
-            self?.updateValues()
-        }
         externalCapsLockOffToggle.onToggle = { [weak self] enabled in
             self?.onIgnoreExternalCapsLockOffWhileLidClosedChange(enabled)
             self?.updateValues()
@@ -1027,11 +1036,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             self?.onLaunchAtLoginChange(enabled)
             self?.updateValues()
         }
-        let hotspotRow = settingRow(
-            title: keepHotspotAliveTitle,
-            desc: keepHotspotAliveDesc,
-            accessory: keepHotspotAliveToggle
-        )
         let externalCapsLockOffRow = settingRow(
             title: externalCapsLockOffTitle,
             desc: externalCapsLockOffDesc,
@@ -1048,7 +1052,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             accessory: openAtLoginToggle
         )
         let stack = cardRows([
-            hotspotRow, brandDivider(),
             externalCapsLockOffRow, brandDivider(),
             hideIndicatorRow, hideIndicatorRestartNote, brandDivider(),
             openAtLoginRow

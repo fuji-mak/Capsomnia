@@ -32,7 +32,7 @@ Capsomnia responds faster to Caps Lock key presses and handles rapid switches be
 
 It is useful for AI agents, mobile access, and other long-running or remote work.
 
-Capsomnia does not collect telemetry or require an account. Network use is limited to an optional daily update check that reads GitHub's public release information (off switch in Advanced Settings), downloading installers from GitHub when you choose to update or install CLI & Skill, and local gateway probes when "Keep hotspot connected" is enabled. Capsomnia sends no telemetry, identifiers, or personal data.
+Capsomnia does not collect telemetry or require an account. Network use is limited to an optional daily update check that reads GitHub's public release information (off switch in Advanced Settings), downloading installers from GitHub when you choose to update or install CLI & Skill, local gateway probes when "Keep hotspot connected" is enabled, and SSID-filtered Wi-Fi scans and association when "Connect automatically when offline" is enabled. Capsomnia sends no telemetry, identifiers, or personal data.
 
 When “Use Computer Use and similar tools” is enabled, an optional “Lock when lid opens” checkbox appears beneath it. It is off by default and locks the Mac after a closed-to-open lid transition is detected while Capsomnia is on. The settings header indicator shows confirmed ON in glowing green, OFF in gray, and failure or unknown state in red. Lid-open locking is detected after opening; it does not guarantee that screen contents are never briefly visible.
 
@@ -115,7 +115,15 @@ Capsomnia is useful for long-running local jobs, AI coding agents, SSH sessions,
 
 ## Settings
 
-Advanced Settings includes an optional "Keep hotspot connected" switch, off by default. While Capsomnia is on, it sends one small probe per minute to a recognized hotspot gateway, including iPhone Personal Hotspot, to help prevent idle disconnections. The probes stay on the local network and may slightly increase the phone's battery use. This does not automatically reconnect a lost hotspot connection.
+Open **Advanced Settings > Network Settings** to manage hotspot maintenance and automatic Wi-Fi connection. "Keep hotspot connected" is off by default. While Capsomnia is on, it sends one small probe per minute to a recognized hotspot gateway, including iPhone Personal Hotspot, to help prevent idle disconnections. The probes stay on the local network and may slightly increase the phone's battery use.
+
+To use "Connect automatically when offline", enter the name of the Wi-Fi network you want to join, save its password in your login Keychain, and grant Location access to let CoreWLAN find the network. Auto-connect is off by default. While Capsomnia is on, losing an identified ordinary Wi-Fi connection for five seconds with no other route and Wi-Fi power still on triggers a targeted scan and association. Failed attempts retry after 5, 10, 20, then 30 seconds (five attempts total, within two minutes). While the Mac stays offline, Capsomnia uses the **Offline retry interval (seconds)** setting. Enter any whole number of seconds starting at 1. The default is 60 seconds. The first scan is due that long after the route is lost, or as soon as the quick retries end if they run longer. The interval starts again after each attempt ends. Credential and permission errors pause monitoring until settings change. Recovery, Caps Lock off, Wi-Fi power off, sleep, opt-out, and configuration or credential edits cancel pending work. A healthy Wi-Fi path prevents joining. If automatic reconnection stops or the network recovers during the final Wi-Fi check, the current attempt can still proceed. Capsomnia cancels later retries.
+
+Passwords are saved and forgotten only through explicit Settings actions. Automatic Keychain reads run without prompts. A locked Keychain or another build's access restrictions produce a visible failure; Capsomnia does not delete unreadable credentials. The secure password field clears after Save and when the window closes. Passwords never go through the CLI, process arguments, UserDefaults, logs, or status. The CLI can change `auto-connect-hotspot` and `hotspot-ssid` through its existing `settings set` commands.
+
+To wake a nearby iPhone's Personal Hotspot, use the supported native setting on **macOS 26 or later**. Open **Wi-Fi Settings > Ask to join hotspots > Automatic**. Use the same Apple Account or Family Sharing, and keep Wi-Fi and Bluetooth enabled. This system setting works even when Capsomnia is off and requires no hotspot password. Capsomnia's Wi-Fi Settings link helps set it up. CoreWLAN reconnect requires the registered Wi-Fi network to be visible to a scan. Full phone wake and connection behavior has not been verified end to end in this implementation.
+
+The reconnect behavior and login Keychain prompt handling adapt Insomnia's MIT-licensed source. Its full copyright and permission notice is included in the app as `Insomnia-MIT-LICENSE`.
 
 On first launch, Capsomnia explains how the Caps Lock switch works and lets you choose:
 

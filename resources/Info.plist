@@ -19,16 +19,20 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>4.3.6</string>
+	<string>4.3.7</string>
 	<key>CFBundleVersion</key>
-	<string>4.3.6</string>
+	<string>4.3.7</string>
+	<key>CapsomniaToolsPackageURL</key>
+	<string>https://github.com/fuji-mak/cpsm/releases/latest/download/Capsomnia-Tools.pkg</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.5</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
-	<key>CapsomniaToolsPackageURL</key>
-	<string>https://github.com/fuji-mak/cpsm/releases/latest/download/Capsomnia-Tools.pkg</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) for automatic reconnection. Capsomnia processes this on your Mac and does not send location information.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Capsomnia uses Location access to identify the saved Wi-Fi network (SSID) for automatic reconnection. Capsomnia processes this on your Mac and does not send location information.</string>
 </dict>
 </plist>

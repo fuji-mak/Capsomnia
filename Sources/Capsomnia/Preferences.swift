@@ -9,6 +9,9 @@ private enum PreferenceKey {
     static let language = "Language"
     static let launchAtLogin = "LaunchAtLogin"
     static let keepDisplayAwake = "KeepDisplayAwake"
+    static let autoConnectHotspot = "AutoConnectHotspot"
+    static let hotspotSSID = "HotspotSSID"
+    static let hotspotRetryIntervalSeconds = "HotspotRetryIntervalSeconds"
     static let keepHotspotAlive = "KeepHotspotAlive"
     static let ignoreExternalCapsLockOffWhileLidClosed = "IgnoreExternalCapsLockOffWhileLidClosed"
     static let autoOffMinutes = "AutoOffMinutes"
@@ -39,12 +42,44 @@ enum Preferences {
             PreferenceKey.keepDisplayAwake: false,
             PreferenceKey.lockOnLidOpen: false,
             PreferenceKey.keepHotspotAlive: false,
+            PreferenceKey.autoConnectHotspot: false,
+            PreferenceKey.hotspotSSID: "",
+            PreferenceKey.hotspotRetryIntervalSeconds: HotspotReconnectConfiguration.defaultRetryIntervalSeconds,
             PreferenceKey.ignoreExternalCapsLockOffWhileLidClosed: false,
             PreferenceKey.autoOffMinutes: 0,
             PreferenceKey.didCompleteInitialSetup: false,
             PreferenceKey.forceWelcomeOnNextLaunch: false,
             PreferenceKey.automaticUpdateChecks: true
         ])
+    }
+
+    static var autoConnectHotspot: Bool {
+        get { defaults.bool(forKey: PreferenceKey.autoConnectHotspot) }
+        set { defaults.set(newValue, forKey: PreferenceKey.autoConnectHotspot) }
+    }
+
+    static var hotspotSSID: String {
+        get { defaults.string(forKey: PreferenceKey.hotspotSSID) ?? "" }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: PreferenceKey.hotspotSSID) }
+    }
+
+    static var hotspotRetryIntervalSeconds: Int {
+        get {
+            let seconds = defaults.integer(forKey: PreferenceKey.hotspotRetryIntervalSeconds)
+            return seconds > 0 ? seconds : HotspotReconnectConfiguration.defaultRetryIntervalSeconds
+        }
+        set {
+            guard newValue > 0 else { return }
+            defaults.set(newValue, forKey: PreferenceKey.hotspotRetryIntervalSeconds)
+        }
+    }
+
+    static var hotspotReconnectConfiguration: HotspotReconnectConfiguration {
+        HotspotReconnectConfiguration(
+            enabled: autoConnectHotspot,
+            ssid: hotspotSSID,
+            retryIntervalSeconds: hotspotRetryIntervalSeconds
+        )
     }
 
     static var dedicatedCapsLockMode: Bool {

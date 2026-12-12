@@ -2,6 +2,20 @@
 
 All notable changes to Capsomnia will be documented in this file.
 
+## 4.3.7 - 2027-01-03
+
+- Add opt-in auto-connect to a registered Wi-Fi network. A five-second Wi-Fi
+  outage during a raw Caps Lock session triggers an SSID-filtered CoreWLAN scan.
+  Retry after 5, 10, 20, then 30 seconds. Use the configurable offline retry
+  interval for continued outages, with a default of 60 seconds and a minimum
+  of one second.
+- Group connection maintenance and automatic connection under Advanced Settings
+  > Network Settings, with Keychain password controls, status, and Location access.
+- Keep Advanced Settings at the same size when an update becomes available.
+- Link to native macOS 26+ Instant Hotspot Automatic setup for waking nearby
+  iPhones. The native system setting also applies while Capsomnia is off.
+- Bundle the full Insomnia MIT notice for adapted reconnect and Keychain behavior.
+
 ## 4.3.6 - 2026-11-17
 
 - Preserve the saved keyboard shortcut when macOS temporarily rejects registration at startup or after shortcut recording. Allow the existing registration paths to retry without losing the user's setting.

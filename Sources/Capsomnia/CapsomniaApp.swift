@@ -90,6 +90,10 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let capsLockToggleCoordinator = CapsLockToggleCoordinator()
     private let autoOffSleepCoordinator = AutoOffSleepCoordinator()
     private let globalHotKeyManager = GlobalHotKeyManager()
+    private var capsGesture: CapsLockGesture { globalHotKeyManager.capsGesture }
+    // In tap/hold mode the awake state is independent of the keyboard latch.
+    // macOS may clear the latch whenever the selected input source changes.
+    private var gestureAwake = false
     private lazy var secureInputFocusMonitor = SecureInputFocusMonitor { [weak self] in
         self?.applyCurrentCapsLockState(reason: "secure_input_focus")
     }
@@ -129,6 +133,12 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateController = controller
 
         configureGlobalHotKey()
+        if Preferences.capsLockTapHold {
+            capsGesture.onHold = { [weak self] in self?.requestCapsLockToggle(source: "hold") }
+            capsGesture.onError = { [weak self] message in self?.log("caps_gesture \(message)") }
+            let ready = capsLockStateReader.currentState() == false && globalHotKeyManager.startCapsGesture()
+            log("caps_gesture active=\(ready) threshold_ms=500")
+        }
         let shouldShowInitialSetup = Preferences.consumeForceWelcomeOnNextLaunch()
             || !Preferences.didCompleteInitialSetup
 
@@ -173,6 +183,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        capsGesture.stop()
         controlServer?.stop()
         hidCapsLockMonitor.stop()
         dedicatedCapsLockFilter.stop()
@@ -244,6 +255,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
+        guard !capsGesture.active else { return }
         let now = Date()
         guard now >= suppressInputSourceRecoveryUntil,
               !hidCapsLockMonitor.isPressed,
@@ -266,6 +278,14 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(cancelGestureBeforeSleep),
+            name: NSWorkspace.willSleepNotification, object: nil
+        )
+        if !capsGesture.active { installFlagsChangedMonitors() }
+    }
+
+    private func installFlagsChangedMonitors() {
         let capsLockKeyCode = UInt16(kVK_CapsLock)
         globalCapsLockEventMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: .flagsChanged
@@ -288,9 +308,17 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
     }
 
+    @objc private func cancelGestureBeforeSleep(_ notification: Notification) {
+        capsGesture.cancelPress()
+    }
+
     @objc private func restartHIDCapsLockMonitorAfterWake(_ notification: Notification) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            if self.capsGesture.active {
+                if self.capsGesture.start() { return }
+                self.installFlagsChangedMonitors()
+            }
             self.hidCapsLockMonitor.stop()
             self.nextHIDCapsLockMonitorCheckAt = .distantPast
             self.ensureHIDCapsLockMonitor()
@@ -298,6 +326,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func ensureHIDCapsLockMonitor() {
+        guard !capsGesture.active else { return }
         let now = Date()
         guard now >= nextHIDCapsLockMonitorCheckAt else { return }
         nextHIDCapsLockMonitorCheckAt = now.addingTimeInterval(helperRetryInterval)
@@ -438,6 +467,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// to the last applied sleep state only when the hardware state is
     /// temporarily unavailable.
     private var currentCapsLockState: Bool {
+        if capsGesture.active { return gestureAwake }
         if awakeControlState.secureInputCapsLockOverrideActive {
             return true
         }
@@ -594,11 +624,22 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func setAwake(_ target: Bool, completion: @escaping (CapsLockToggleResult) -> Void) {
+        if capsGesture.active {
+            gestureAwake = target
+            // Match the coordinator's asynchronous completion so auto-off
+            // can re-enter applyCurrentCapsLockState after the current pass.
+            DispatchQueue.main.async { completion(.changed(to: target)) }
+        } else {
+            capsLockToggleCoordinator.requestSet(target, completion: completion)
+        }
+    }
+
     private func requestCapsLockToggle(source: String) {
         let target = !currentCapsLockState
         guard beginAwakeOperation(.manual, target: target, source: source) else { return }
         log("\(source)_toggle_capslock requested target=\(target ? "on" : "off")")
-        capsLockToggleCoordinator.requestSet(target) { [weak self] result in
+        setAwake(target) { [weak self] result in
             guard let self else { return }
             self.finishAwakeOperation(.manual, toggleResult: result)
             self.handleCapsLockToggleResult(result, source: source)
@@ -884,7 +925,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func fireAutoOff(reason: String) {
         guard beginAwakeOperation(.autoOff, target: false, source: "auto_off") else { return }
         log("auto_off elapsed reason=\(reason)")
-        capsLockToggleCoordinator.requestSet(false) { [weak self] result in
+        setAwake(false) { [weak self] result in
             guard let self else { return }
             self.finishAwakeOperation(.autoOff, toggleResult: result)
             self.autoOffSleepCoordinator.recordCapsLockResult(result)
@@ -1049,6 +1090,13 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
+        if capsGesture.active {
+            if !evaluateAutoOff(capsLockOn: gestureAwake, reason: reason) {
+                apply(capsLockOn: gestureAwake, reason: reason)
+            }
+            return
+        }
+
         let hadDedicatedModeError = dedicatedModeError
         // Input assistance is optional. Its failure must not change awake mode
         // or reset the running timer; keep retrying while normal controls run.
@@ -1170,6 +1218,10 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
         promptForPermission: Bool,
         reason: String
     ) -> Bool {
+        if capsGesture.active {
+            dedicatedModeError = false
+            return true
+        }
         guard Preferences.dedicatedCapsLockMode else {
             if dedicatedCapsLockFilter.state != .inactive {
                 dedicatedCapsLockFilter.stop()
@@ -1659,6 +1711,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for signalNumber in [SIGINT, SIGTERM] {
             let source = DispatchSource.makeSignalSource(signal: signalNumber, queue: .main)
             source.setEventHandler { [weak self] in
+                self?.capsGesture.stop()
                 self?.dedicatedCapsLockFilter.stop()
                 self?.secureInputFocusMonitor.stop()
                 Preferences.secureInputCapsLockOverrideActive = false
@@ -1793,7 +1846,7 @@ extension Capsomnia {
         ExplicitAwakeCommand.run(
             target: target,
             setCapsLock: { value, completion in
-                self.capsLockToggleCoordinator.requestSet(value, completion: completion)
+                self.setAwake(value, completion: completion)
             },
             synchronize: { value in
                 // Refresh the explicit-action bypass after asynchronous HID work.
@@ -1809,7 +1862,9 @@ extension Capsomnia {
                 self.apply(capsLockOn: value, reason: "cli")
                 return self.failedSleepState == nil && SleepStateReader.isDisabled() == value
             },
-            readCapsLock: { self.capsLockStateReader.currentState() },
+            readCapsLock: {
+                self.capsGesture.active ? self.gestureAwake : self.capsLockStateReader.currentState()
+            },
             sleep: { SystemSleepRequester.request() },
             completion: { result in
                 self.finishAwakeOperation(.cli, failed: (try? result.get()) == nil)
@@ -1828,13 +1883,14 @@ extension Capsomnia {
 
     private func controlStatus(sleepRequested: Bool = false) -> JSONValue {
         let physicalCapsLock = capsLockStateReader.currentState()
+        let logicalCapsLock = capsGesture.active ? gestureAwake : physicalCapsLock
         return .object([
             "app_running": .bool(true),
             "app_version": .string(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "development"),
             "app_path": .string(Bundle.main.bundlePath),
             "caps_lock": awakeControlState.secureInputCapsLockOverrideActive
                 ? .bool(true)
-                : physicalCapsLock.map(JSONValue.bool) ?? .null,
+                : logicalCapsLock.map(JSONValue.bool) ?? .null,
             "caps_lock_physical": physicalCapsLock.map(JSONValue.bool) ?? .null,
             "secure_input_caps_lock_override": .bool(awakeControlState.secureInputCapsLockOverrideActive),
             "sleep_disabled": SleepStateReader.isDisabled().map(JSONValue.bool) ?? .null,
@@ -1936,7 +1992,7 @@ extension Capsomnia {
 
     private func controlDoctor() -> JSONValue {
         let helperExists = FileManager.default.isExecutableFile(atPath: helperPath)
-        let capsLock = capsLockStateReader.currentState()
+        let capsLock = capsGesture.active ? gestureAwake : capsLockStateReader.currentState()
         let sleepDisabled = SleepStateReader.isDisabled()
         var issues: [JSONValue] = []
         if !helperExists { issues.append(.string("Privileged helper missing. Install the Capsomnia app package.")) }

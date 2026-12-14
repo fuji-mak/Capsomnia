@@ -3,6 +3,7 @@ import Foundation
 private enum PreferenceKey {
     static let lockOnLidOpen = "LockOnLidOpen"
     static let lastLidOpenLock = "LastLidOpenLock"
+    static let capsLockTapHold = "CapsLockTapHold"
     static let dedicatedCapsLockMode = "DedicatedCapsLockMode"
     static let secureInputCapsLockOverrideActive = "SecureInputCapsLockOverrideActive"
     static let showMenuBarIcon = "ShowMenuBarIcon"
@@ -31,6 +32,7 @@ enum Preferences {
 
     static func registerDefaults() {
         defaults.register(defaults: [
+            PreferenceKey.capsLockTapHold: false,
             PreferenceKey.dedicatedCapsLockMode: false,
             PreferenceKey.secureInputCapsLockOverrideActive: false,
             PreferenceKey.showMenuBarIcon: true,
@@ -45,6 +47,10 @@ enum Preferences {
             PreferenceKey.forceWelcomeOnNextLaunch: false,
             PreferenceKey.automaticUpdateChecks: true
         ])
+    }
+
+    static var capsLockTapHold: Bool {
+        defaults.bool(forKey: PreferenceKey.capsLockTapHold)
     }
 
     static var dedicatedCapsLockMode: Bool {

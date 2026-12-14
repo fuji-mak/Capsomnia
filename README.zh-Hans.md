@@ -116,6 +116,20 @@ Capsomnia适合长时间运行的本地任务、AI编程智能体、SSH会话、
 
 通过软件包安装后，可以从`/Applications/Capsomnia.app`打开Capsomnia；从源代码安装后，可以从`~/Applications/Capsomnia.app`打开；菜单栏项目可见时，也可以从菜单栏打开。
 
+### 用 Caps Lock 切换简体拼音和英文（可选）
+
+在 MacBook 内置键盘上，短按 Caps Lock 可在 ABC 和苹果简体拼音之间切换。长按 0.5 秒可开启或关闭防休眠，松手时输入法保持不变。请看菜单栏圆点确认防休眠状态，键盘指示灯不再显示这个状态。
+
+这项实验功能默认关闭。先添加 ABC 和简体拼音，关闭大写锁定，退出 Capsomnia，执行下面的命令后重新打开应用。
+
+```sh
+defaults write com.github.fuji-mak.capsomnia CapsLockTapHold -bool true
+```
+
+要恢复原来的行为，请退出 Capsomnia，执行 `defaults delete com.github.fuji-mak.capsomnia CapsLockTapHold`，再重新打开应用。长短按模式生效时会跳过原有的大写过滤，保留原设置。
+
+Capsomnia 会把内置键盘的 Caps Lock 临时映射到 F18，全局占用 F18，外接键盘也会受影响。平时要用 F18 的用户请保留默认设置。启动时如果输入法、键盘映射或快捷键不可用，应用会沿用原来的行为。正常退出会移除映射。如果崩溃或强制退出后按键仍未恢复，请重启 Mac。
+
 ## 为什么不使用`caffeinate`？
 
 `caffeinate`适合在Mac保持打开时防止空闲睡眠。MacBook合盖则是另一种情况：普通的`caffeinate`断言无法可靠保证本地任务在合盖后继续运行。

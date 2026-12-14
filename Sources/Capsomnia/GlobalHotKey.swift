@@ -170,6 +170,7 @@ final class GlobalHotKeyManager {
     private var eventHandlerStatus: OSStatus = OSStatus(eventNotHandledErr)
     private(set) var activeShortcut: KeyboardShortcut?
     var onTrigger: (() -> Void)?
+    let capsGesture = CapsLockGesture()
 
     init() {
         installEventHandler()
@@ -225,24 +226,32 @@ final class GlobalHotKeyManager {
         )
         guard status == noErr,
               receivedID.signature == Self.hotKeyID.signature,
-              receivedID.id == Self.hotKeyID.id else {
+              receivedID.id == Self.hotKeyID.id || receivedID.id == CapsLockGesture.hotKeyID.id else {
             return OSStatus(eventNotHandledErr)
         }
 
-        onTrigger?()
+        let down = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+        if receivedID.id == CapsLockGesture.hotKeyID.id {
+            capsGesture.handle(down: down, at: GetEventTime(event))
+        } else if down {
+            onTrigger?()
+        }
         return noErr
     }
 
+    func startCapsGesture() -> Bool {
+        eventHandlerStatus == noErr && capsGesture.start()
+    }
+
     private func installEventHandler() {
-        var eventType = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
+        var eventTypes = [kEventHotKeyPressed, kEventHotKeyReleased].map {
+            EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0))
+        }
         eventHandlerStatus = InstallEventHandler(
             GetApplicationEventTarget(),
             capsomniaGlobalHotKeyHandler,
-            1,
-            &eventType,
+            eventTypes.count,
+            &eventTypes,
             Unmanaged.passUnretained(self).toOpaque(),
             &eventHandlerRef
         )

@@ -131,6 +131,20 @@ macOS Accessibility permission is required only when "Prevent all-caps typing" i
 
 You can open Capsomnia from `/Applications/Capsomnia.app` after package installation, from `~/Applications/Capsomnia.app` after source installation, or from the menu bar item while it is visible.
 
+### Optional Caps Lock gestures for Simplified Pinyin
+
+If you switch between ABC and Apple's Simplified Pinyin on a MacBook, you can reserve a short tap for switching input sources. Hold Caps Lock for 0.5 seconds to toggle awake mode once. Releasing a hold leaves the input source alone. Use the menu bar dot to check awake mode. The Caps Lock LED no longer tracks it.
+
+This experimental mode is off by default. Enable both input sources, turn off Caps Lock, quit Capsomnia, run the following command and reopen the app.
+
+```sh
+defaults write com.github.fuji-mak.capsomnia CapsLockTapHold -bool true
+```
+
+To go back, quit Capsomnia, run `defaults delete com.github.fuji-mak.capsomnia CapsLockTapHold` and reopen it. The existing “Prevent all-caps typing” preference is preserved and its filter is bypassed while gestures are active.
+
+Capsomnia temporarily maps built-in Caps Lock to F18 and reserves F18 globally, including on external keyboards. Skip this mode if you use F18. Startup falls back to normal behavior if the required sources, keyboard mapping or shortcut are unavailable. A normal quit removes the mapping. After a crash or force quit, restart macOS if Caps Lock remains remapped.
+
 ## Why Not `caffeinate`?
 
 `caffeinate` is useful for preventing idle sleep while your Mac is open. Closing a MacBook lid is different: normal `caffeinate` assertions do not reliably keep local jobs running in closed-lid use.
